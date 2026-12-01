@@ -1,6 +1,6 @@
 # AIML — Lesson 7: Clustering
 
-The published course teaches this material in [five lectures](../../index.html#lecture-16).
+The published course teaches this material in three [Clustering](../../index.html#clustering) lectures and two [Feature analysis](../../index.html#feature-analysis) lectures.
 From this folder, run `python tools/build-lectures.py` to regenerate their slides, handouts, and course entries.
 This build requires `latex2mathml`. After changing question placements, regenerate the display data and
 instructor materials with the Wooclap builder. The single-deck archive and review below remain available.

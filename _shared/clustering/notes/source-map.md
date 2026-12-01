@@ -11,8 +11,8 @@ The resource has eight Plotly JSON charts, one with five animation frames. It co
 | Lecture | Sections | Topic |
 | --- | --- | --- |
 | 16 | 7.1–7.2.2.2 | Clustering, K-Means, initialization, elbow and silhouette |
-| 17 | 7.3–7.4 | Gaussian Mixture Clustering, Training and Expectation-Maximization |
-| 18 | 7.5–7.5.1 | Hierarchical clustering and Linkage method |
+| 17 | 7.3–7.3.1 | Gaussian Mixture Clustering and Training |
+| 18 | 7.4–7.5.1 | Expectation-Maximization, Hierarchical clustering and Linkage method |
 | 19 | 7.6–7.6.1 | Feature analysis: principal components and Applications |
 | 20 | 7.6.1.1 | PCA for Preprocessing |
 

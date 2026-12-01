@@ -1,7 +1,8 @@
 """Numerical examples rendered in the deck and companion handouts."""
 
-from math import cos, exp, hypot, pi, radians, sin, sqrt
+from math import cos, dist, exp, hypot, pi, radians, sin, sqrt
 from html import escape
+from itertools import combinations
 
 
 MIXTURE_PARAMETERS = r"\boldsymbol\pi,\boldsymbol\mu,\boldsymbol\Sigma"
@@ -41,10 +42,11 @@ WALKTHROUGHS = {
          "The gap is zero for a valid set of priors. For example, priors of 0.6 and 0.4 satisfy the rule. Two priors of 0.6 exceed the total by 0.2."),
         ("Put the rule into the objective",
          r"\mathcal L=" + MIXTURE_LOG_LIKELIHOOD + r"-\lambda\left(\sum_{k=1}^K\pi_k-1\right)",
-         "Multiply the gap by an extra unknown, $\\lambda$, and fold it into the log-likelihood expression. On mixtures that satisfy the rule, the extra term is zero."),
+         "The parentheses add up the priors and subtract 1. With priors of 0.6 and 0.4, that gives $0.6+0.4-1=0$. "
+         r"The multiplier $\lambda$ makes the term we subtract $\lambda\times 0=0$, so the log likelihood keeps its original value."),
     ),
     "gmm-prior-proof": (
-        ("Find each component’s share",
+        ("Check that each prior is nonnegative",
          r"\hat{\pi}_k=\frac{\sum_{i=1}^n p_{ik}}{n}\geq 0",
          "Add the posterior memberships for a single cluster and divide by $n$. Every $p_{ik}$ is a probability, so the result is nonnegative."),
         ("Add the shares across clusters",
@@ -190,37 +192,60 @@ def em_rounds():
             position = x_position(x)
             marker = 'em-inspected' if i == inspected else 'em-observation'
             samples.append(f'<circle class="{marker}" cx="{position:g}" cy="157" r="{7 if i == inspected else 4}"/>')
+        selected = observations[inspected]
+        selected_x = x_position(selected)
+        readings = [density(selected, component) for component in components] if phase == "e" else []
+        dots = "".join(f'<circle class="dot-{k}" cx="{selected_x:g}" cy="{157-400*value:g}" r="5"/>'
+                       for k, value in enumerate(readings))
         plot = (
-            '<svg class="example-plot em-round-plot" viewBox="0 0 720 202" aria-hidden="true">'
+            '<svg class="example-plot em-round-plot" viewBox="0 0 720 202" role="img" '
+            'aria-label="Two weighted Gaussian curves above the same six observations. The point at x = 0.5 is circled.">'
             '<path class="plot-axis" d="M72 31V157H672"/>'
             '<text class="em-axis-title" x="75" y="24">Weighted density</text>'
-            + "".join(curves) + "".join(samples)
-            + f'<text x="{x_position(observations[inspected]):g}" y="190">Point at x = 0.5</text></svg>'
+            f'<path class="guide" d="M{selected_x:g} 35V157"/>'
+            + "".join(curves) + dots + "".join(samples)
+            + f'<text x="{selected_x:g}" y="190">Point at x = {fmt(selected)}</text></svg>'
         )
         if memberships is None:
-            bar = '<p>Run the first E-step to estimate the circled point’s memberships.</p>'
+            bar = '<p>Select E-step 1 to calculate the circled point’s memberships.</p>'
         else:
             a, b = memberships[inspected]
+            calculation = (
+                f'<p>Blue’s share is {readings[0]:.4f} ÷ ({readings[0]:.4f} + {readings[1]:.4f}).</p>'
+                if readings else ""
+            )
+            reading_label = "New memberships" if phase == "e" else "Memberships from the previous E-step"
             bar = (
                 f'<div class="em-membership" style="--share:{a:.3%}" aria-hidden="true"><span></span></div>'
-                f'<p>{phase} for the circled point. Blue {a:.1%}, orange {b:.1%}.</p>'
+                f'<p>{reading_label} for the circled point. Blue {a:.1%}, orange {b:.1%}.</p>'
+                + calculation
             )
+        curve_status, membership_status = {
+            "start": ("Initial values", "Pending the E-step"),
+            "e": ("Held fixed", "Recomputed"),
+            "m": ("Refitted", "Held fixed"),
+        }[phase]
+        changes = (
+            f'<dl class="em-round-changes" data-em-phase="{phase}">'
+            f'<div><dt>Curves</dt><dd>{curve_status}</dd></div>'
+            f'<div><dt>Memberships</dt><dd>{membership_status}</dd></div></dl>'
+        )
         stats = "".join(
             f'<li><i class="concept-chip chip-{k}"></i><strong>Cluster {k+1}</strong> '
             f'Mean {fmt(mean)}, variance {fmt(variance)}, prior {prior:.1%}</li>'
             for k, (mean, variance, prior) in enumerate(components)
         )
-        return name, name, detail, f'<div class="em-round-visual">{plot}{bar}</div>', f'<ul class="em-round-stats">{stats}</ul>'
+        return name, name, detail, f'<div class="em-round-visual">{plot}{bar}</div>', changes + f'<ul class="em-round-stats">{stats}</ul>'
 
-    steps = [snapshot("Initialize", "Keep these six data points throughout. Start with two broad Gaussian curves and equal priors.", "Memberships")]
+    steps = [snapshot("Initialize", "The observed points stay in place throughout. Start with the two Gaussian curves shown and equal priors.", "start")]
     for round_number in (1, 2):
         memberships = []
         for x in observations:
             contributions = [density(x, component) for component in components]
             memberships.append([value / sum(contributions) for value in contributions])
         steps.append(snapshot(f"E-step {round_number}",
-                              "Keep both Gaussians fixed. Divide each cluster’s weighted density by the sum at each point.",
-                              "New memberships"))
+                              "At every point, compare the heights of the two curves. Each cluster gets its share of the total height.",
+                              "e"))
         updates = []
         for weights in zip(*memberships, strict=True):
             total = sum(weights)
@@ -229,8 +254,8 @@ def em_rounds():
             updates.append((mean, variance, total / len(observations)))
         components = updates
         steps.append(snapshot(f"M-step {round_number}",
-                              "Keep the E-step memberships fixed. Use all six rows and their weights to update each Gaussian’s mean, variance, and prior.",
-                              "Held memberships"))
+                              "Use all six points and their membership weights to refit both curves. The new means, variances, and priors are shown below.",
+                              "m"))
     return "Training stage", steps
 
 
@@ -328,25 +353,52 @@ def assignment_example(equation):
     return "Point position", views
 
 
-def weighted(w):
-    count = .9 + .5 + w
-    mu = (2 * .5 + 4 * w) / count
-    variance = (.9 * mu**2 + .5 * (2-mu)**2 + w * (4-mu)**2) / count
-    return (f'Mean {fmt(mu)} · variance {fmt(variance)} · weight {fmt(count/3)}',
-            f'Effective count = 0.9 + 0.5 + {fmt(w)} = {fmt(count)}. Each row’s remaining membership goes to the other component.',
-            axis([(0, '0 · weight 0.9', 0, 93), (2, '2 · weight 0.5', 0, 93),
-                  (4, f'4 · weight {fmt(w)}', 0, 93), (mu, 'Updated mean', 1, 56)], (0, 4)))
+def weighted_update_reference(equation):
+    formulas = (
+        ("Weighted mean", r"\hat{\mu}_k=\frac{\sum_{i=1}^{n}p_{ik}x_i}{\sum_{i=1}^{n}p_{ik}}"),
+        ("Weighted variance", r"\hat{\Sigma}_k=\frac{\sum_{i=1}^{n}p_{ik}(x_i-\hat{\mu}_k)^2}{\sum_{i=1}^{n}p_{ik}}"),
+        ("Updated prior", r"\hat{\pi}_k=\frac{\sum_{i=1}^{n}p_{ik}}{n}"),
+    )
+    cards = "".join(f'<div><h3>{label}</h3>{equation(formula)}</div>' for label, formula in formulas)
+    return f'<div class="weighted-reference" role="group" aria-label="Reference formulas">{cards}</div>'
 
 
-def linkage(case):
-    method, shift = case
-    x, y = 5 + shift, 9 + shift
-    distances = [abs(a-b) for a in (0,2) for b in (x,y)]
-    value = {"Complete": max(distances), "Single": min(distances), "Average": sum(distances)/4,
-             "Centroid": abs(1 - (x+y)/2)}[method]
-    return (f'{method} linkage = {fmt(value)}',
-            f'Cross-group distances: {", ".join(map(fmt, distances))}. Group means: 1 and {fmt((x+y)/2)}.',
-            axis([(0,'A₁',0,92),(2,'A₂',0,92),(x,'B₁',1,56),(y,'B₂',1,56)], (-1,9)))
+def weighted(w, equation):
+    observations = (0, 2, 4)
+    weights = (.9, .5, w)
+    count = sum(weights)
+    weighted_sum = sum(x * weight for x, weight in zip(observations, weights, strict=True))
+    mu = weighted_sum / count
+    variance = sum(weight * (x - mu)**2 for x, weight in zip(observations, weights, strict=True)) / count
+    prior = count / len(observations)
+    terms = "+".join(
+        rf"\underbrace{{{fmt(weight)}}}_{{x_{i}={x}}}"
+        for i, (x, weight) in enumerate(zip(observations, weights, strict=True), 1)
+    )
+    formula = equation(rf"\sum_{{i=1}}^{{{len(observations)}}}p_{{ik}}={terms}={fmt(count)}")
+    results = "".join(
+        f'<div><dt>{label}</dt><dd>{fmt(value)}</dd></div>'
+        for label, value in (("Mean", mu), ("Variance", variance), ("Prior", prior))
+    )
+    marks = [(x, f'{x} (weight {fmt(weight)})', 0, 93) for x, weight in zip(observations, weights, strict=True)]
+    plot = axis([*marks, (mu, 'Updated mean', 1, 56)], (0, 4))
+    return (
+        "Effective count", "Add the membership weights. A weight of 0.5 counts as half an observation in this cluster.", plot,
+        f'<div class="weighted-count">{formula}</div><dl class="weighted-results">{results}</dl>',
+    )
+
+
+def weighted_update_example(equation):
+    return states("Change membership p₃ₖ for x₃ = 4", [.1, .3, .5, .7, .9], lambda w: weighted(w, equation))
+
+
+LINKAGE_GROUPS = ((0, 2), (5, 9))
+LINKAGE_METHODS = {
+    "complete-link": ("Complete", "Use the farthest pair."),
+    "single-link": ("Single", "Use the nearest pair."),
+    "average-link": ("Average", "Average all four cross-cluster distances."),
+    "centroid-link": ("Centroid", "Measure the distance between the two means."),
+}
 
 
 def result(headline, detail):
@@ -393,6 +445,269 @@ def concept_grid(*cards):
     return f'<div class="concept-grid concept-columns-{len(cards)}">{"".join(cards)}</div>'
 
 
+
+HIERARCHY_POINTS = {"A": (0, 0), "B": (2, 1), "C": (5, 4), "D": (9, 2)}
+HIERARCHY_RULES = tuple(name for name, _ in LINKAGE_METHODS.values())
+
+
+def feature_position(x, y):
+    return 55 + 44*x, 242 - 44*y
+
+
+def hierarchy_plane(label, content):
+    grid = []
+    for value in range(11):
+        x, _ = feature_position(value, 0)
+        grid.append(f'<path class="concept-gridline" d="M{x} 22V242"/>')
+        if value % 2 == 0:
+            grid.append(f'<text class="concept-hint" x="{x}" y="265" text-anchor="middle">{value}</text>')
+    for value in range(1, 6):
+        _, y = feature_position(0, value)
+        grid.append(f'<path class="concept-gridline" d="M55 {y}H495"/>')
+        grid.append(f'<text class="concept-hint" x="42" y="{y+5}" text-anchor="end">{value}</text>')
+    axes = ('<path class="concept-axis" d="M55 22V242H495"/>'
+            '<text class="concept-hint" x="27" y="126" text-anchor="middle" transform="rotate(-90 27 126)">Feature 2</text>'
+            '<text class="concept-hint" x="275" y="289" text-anchor="middle">Feature 1</text>')
+
+    return concept_plot(label, "".join(grid) + axes + content, 540, 303)
+
+
+def first_merge_example(equation):
+    points = HIERARCHY_POINTS
+    pairs = list(combinations(points, 2))
+    closest = min(pairs, key=lambda pair: dist(points[pair[0]], points[pair[1]]))
+
+    views = []
+    for a, b in pairs:
+        ax, ay = points[a]
+        bx, by = points[b]
+        x1, y1 = feature_position(ax, ay)
+        x2, y2 = feature_position(bx, by)
+        dx, dy = bx - ax, by - ay
+        size_squared = dx**2 + dy**2
+        distance = sqrt(size_squared)
+        answer = str(int(distance)) if distance.is_integer() else rf"\sqrt{{{size_squared}}}\approx {distance:.2f}"
+        formula = (
+            rf"\begin{{aligned}}d({a},{b})&=\sqrt{{({bx}-{ax})^2+({by}-{ay})^2}}\\"
+            rf"&={answer}\end{{aligned}}"
+        )
+        triangle = (
+            f'<path class="concept-dash" d="M{x1} {y1}H{x2}V{y2}"/>'
+            f'<path class="concept-line concept-stroke-2 first-merge-distance" d="M{x1} {y1}L{x2} {y2}"/>'
+            f'<text class="concept-hint first-merge-guide" x="{(x1+x2)/2}" y="{y1+20}" text-anchor="middle">{dx} across</text>'
+            f'<text class="concept-hint first-merge-guide" x="{x2+10}" y="{(y1+y2)/2+5}">{abs(dy)} {"up" if dy > 0 else "down"}</text>'
+        )
+        markers = []
+        for name, point in points.items():
+            px, py = feature_position(*point)
+            active = name in (a, b)
+            markers.append(concept_point(px, py, 2 if active else 0, 6.5 if active else 5))
+            markers.append(f'<text class="concept-hint first-merge-guide" x="{px-10}" y="{py-10}" text-anchor="end">{name}</text>')
+
+        explanation = ("This is the closest pair, so these two clusters merge first."
+                       if (a, b) == closest else "This straight-line distance is longer than the shortest one.")
+        plot = hierarchy_plane(
+            f"Four singleton clusters. Selected pair {a} at {points[a]} and {b} at {points[b]}. "
+            f"The solid segment is the straight-line distance. The dashed segments show the changes in the two features.",
+            triangle + "".join(markers))
+        views.append((f"{a} and {b}", f"{a} {points[a]} and {b} {points[b]}", explanation, plot, equation(formula)))
+    return "Compare a pair", views
+
+
+
+def cluster_mean(cluster):
+    return tuple(sum(values) / len(cluster) for values in zip(*(HIERARCHY_POINTS[name] for name in cluster)))
+
+
+def linkage_measure(method, first, second):
+    pairs = [(HIERARCHY_POINTS[a], HIERARCHY_POINTS[b]) for a in first for b in second]
+    distances = [dist(a, b) for a, b in pairs]
+    if len(pairs) == 1:
+        return distances[0], f"d({first[0]}, {second[0]})", pairs
+    if method == "Centroid":
+        means = cluster_mean(first), cluster_mean(second)
+        labels = [f"mean of {' and '.join(group)}" if len(group) > 1 else group[0] for group in (first, second)]
+        return dist(*means), f"d({', '.join(labels)})", [means]
+
+    values = ", ".join(f"{distance:.2f}" for distance in distances)
+    if method == "Average":
+        return sum(distances) / len(distances), f"mean({values})", pairs
+    choose = max if method == "Complete" else min
+    distance = choose(distances)
+    return distance, f"{choose.__name__}({values})", [pairs[distances.index(distance)]]
+
+
+def cluster_label(cluster):
+    return "{" + ", ".join(cluster) + "}"
+
+
+def linkage_plane(clusters, segments, faint_segments, show_means, label):
+    def lines(pairs, style):
+        return "".join(
+            f'<path class="{style}" d="M{x1:g} {y1:g}L{x2:g} {y2:g}"/>'
+            for (x1, y1), (x2, y2) in
+            ((feature_position(*a), feature_position(*b)) for a, b in pairs)
+        )
+
+    marks = []
+    for cluster, color in zip(clusters, (0, 1, "neutral")):
+        for name in cluster:
+            x, y = feature_position(*HIERARCHY_POINTS[name])
+            marks.append(concept_point(x, y, color, 6))
+            marks.append(f'<text class="concept-hint hierarchy-plot-label" x="{x-9}" y="{y-11}" text-anchor="end">{name}</text>')
+        if show_means and len(cluster) > 1:
+            x, y = feature_position(*cluster_mean(cluster))
+            marks.append(f'<path class="hierarchy-centroid concept-stroke-{color}" d="M{x:g} {y-7:g}l7 7-7 7-7-7Z"/>')
+
+    background = lines(faint_segments, "concept-dash hierarchy-other")
+    foreground = lines(segments, "concept-line concept-stroke-2 hierarchy-measure")
+    return hierarchy_plane(label, background + foreground + "".join(marks))
+
+
+def linkage_example():
+    first, second = ("A", "B"), ("C", "D")
+    explanations = {
+        "Complete": "Use the longest of the four distances. The solid line joins A and D.",
+        "Single": "Use the shortest of the four distances. The solid line joins B and C.",
+        "Average": "Give all four segments the same weight.",
+        "Centroid": "Measure between the two diamonds. Each diamond marks the mean of one cluster.",
+    }
+    pair_distances = "".join(
+        f"<span>{a}–{b} <strong>{dist(HIERARCHY_POINTS[a], HIERARCHY_POINTS[b]):.2f}</strong></span>"
+        for a in first for b in second
+    )
+    views = []
+    for method in HIERARCHY_RULES:
+        value, calculation, segments = linkage_measure(method, first, second)
+        other = [(HIERARCHY_POINTS[a], HIERARCHY_POINTS[b]) for a in first for b in second
+                 if (HIERARCHY_POINTS[a], HIERARCHY_POINTS[b]) not in segments]
+        centroid = method == "Centroid"
+        if centroid:
+            left, right = cluster_mean(first), cluster_mean(second)
+            calculation = f"d(({left[0]:g}, {left[1]:g}), ({right[0]:g}, {right[1]:g}))"
+        plot = linkage_plane((first, second), segments, [] if centroid else other, centroid,
+                             f"{method} linkage. Blue points A and B form one cluster. Orange points C and D form the other. "
+                             + explanations[method])
+        work = f'<p class="hierarchy-calculation">{calculation} ≈ <strong>{value:.2f}</strong></p>'
+        if not centroid:
+            work += f'<div class="hierarchy-pair-distances" aria-label="Point-to-point distances">{pair_distances}</div>'
+        views.append((method, f"{method} distance ≈ {value:.2f}", explanations[method], plot, work))
+    return "Linkage rule", views
+
+
+def next_merge_example():
+    clusters = (("A", "B"), ("C",), ("D",))
+    pairs = list(combinations(clusters, 2))
+    views = []
+    for method in HIERARCHY_RULES:
+        measures = [linkage_measure(method, first, second) for first, second in pairs]
+        winner = min(range(len(measures)), key=lambda index: measures[index][0])
+        first, second = map(cluster_label, pairs[winner])
+        rows = []
+        faint_segments = []
+        for index, ((left, right), (value, calculation, segments)) in enumerate(zip(pairs, measures)):
+            winning = index == winner
+            if not winning:
+                faint_segments.extend(segments)
+            row_class = ' class="hierarchy-winner"' if winning else ""
+            rows.append(
+                f'<tr{row_class}>'
+                f'<th scope="row">{cluster_label(left)} and {cluster_label(right)}</th>'
+                f'<td>{calculation}</td><td>{value:.2f}{" <strong>Smallest</strong>" if winning else ""}</td></tr>'
+            )
+        plot = linkage_plane(clusters, measures[winner][2], faint_segments, method == "Centroid",
+                             f"Three clusters before the next merge. The solid lines highlight {first} and {second}, the closest clusters by {method.lower()} linkage.")
+        table = ('<table class="hierarchy-candidates" aria-label="All candidate linkage distances, rounded to two decimals">'
+                 '<thead><tr><th scope="col">Cluster pair</th><th scope="col">Calculation</th>'
+                 '<th scope="col">Distance</th></tr></thead><tbody>' + "".join(rows) + '</tbody></table>')
+        detail = ("The solid line highlights the smallest distance. Dashed lines show the other comparisons."
+                  if method != "Average" else
+                  "The solid line marks the winning merge. The dashed lines show the point pairs averaged for the other candidates.")
+        views.append((method, f"Merge {first} and {second}", detail, plot, table))
+    return "Linkage rule", views
+
+
+def linkage_diagram(key, labels=False):
+    left, right = LINKAGE_GROUPS
+    pairs = [(a, b) for a in left for b in right]
+    means = [sum(group) / len(group) for group in LINKAGE_GROUPS]
+    selected = {
+        "complete-link": [(min(left), max(right))],
+        "single-link": [(max(left), min(right))],
+        "average-link": pairs,
+        "centroid-link": [tuple(means)],
+    }[key]
+
+    def pos(x):
+        return 48 + 44*x
+
+    def arc(pair, muted=False):
+        a, b = pair
+        midpoint = (pos(a) + pos(b)) / 2
+        peak = 124 - 8*(b-a)
+        kind = ' linkage-arc-muted' if muted else ''
+        path = (f'<path class="linkage-arc{kind}" d="M{pos(a):g} 142 '
+                f'Q{midpoint:g} {2*peak-142:g} {pos(b):g} 142"/>')
+        label = (f'<text class="linkage-distance" x="{midpoint:g}" y="{peak-7:g}">{b-a:g}</text>'
+                 if labels and not muted else "")
+        return path, label
+
+    paths = ['<path class="concept-axis" d="M24 142H468"/>']
+    if labels and key in {"complete-link", "single-link"}:
+        paths.extend(arc(pair, muted=True)[0] for pair in pairs if pair not in selected)
+    active = [arc(pair) for pair in selected]
+    paths.extend(path for path, _ in active)
+    paths.extend(label for _, label in active)
+    for k, group in enumerate(LINKAGE_GROUPS):
+        for x in group:
+            paths.append(concept_point(pos(x), 142, k, 6))
+            paths.append(f'<text class="linkage-position" x="{pos(x):g}" y="168">{x}</text>')
+    if key == "centroid-link":
+        for k, mean in enumerate(means):
+            x = pos(mean)
+            paths.append(f'<path class="linkage-mean concept-stroke-{k}" d="M{x:g} 134l8 8 -8 8 -8 -8Z"/>')
+            paths.append(f'<text class="linkage-position" x="{x:g}" y="126">Mean {mean:g}</text>')
+    name, description = LINKAGE_METHODS[key]
+    distances = ", ".join(f"{b-a:g}" for a, b in selected)
+    return concept_plot(f"{name} linkage between points 0 and 2 and points 5 and 9. {description} Shown distances: {distances}.",
+                        "".join(paths), 492, 183)
+
+
+def linkage_overview():
+    cards = [concept_card(name, detail, linkage_diagram(key)) for key, (name, detail) in LINKAGE_METHODS.items()]
+    return f'<div class="linkage-overview">{concept_grid(*cards)}</div>'
+
+
+def linkage_worked(key, formula, equation):
+    left, right = LINKAGE_GROUPS
+    distances = [b-a for a in left for b in right]
+    values = ",".join(map(str, distances))
+    total = "+".join(map(str, distances))
+    count = len(distances)
+    first, second = [sum(group) / len(group) for group in LINKAGE_GROUPS]
+    calculation = {
+        "complete-link": rf"\max({values})={max(distances)}",
+        "single-link": rf"\min({values})={min(distances)}",
+        "average-link": rf"\frac{{{total}}}{{{count}}}={sum(distances)/count:g}",
+        "centroid-link": (
+            r"\begin{gathered}"
+            rf"\mu_k=\frac{{{left[0]}+{left[1]}}}{{2}}={first:g},\qquad"
+            rf"\mu_{{k^{{\prime}}}}=\frac{{{right[0]}+{right[1]}}}{{2}}={second:g}\\"
+            rf"|{first:g}-{second:g}|={abs(first-second):g}\end{{gathered}}"
+        ),
+    }[key]
+    return (
+        '<div class="linkage-worked">'
+        f'<figure class="concept-card">{linkage_diagram(key, labels=True)}'
+        '<figcaption><span class="linkage-key"><i class="concept-chip chip-0"></i>Blue cluster</span>'
+        '<span class="linkage-key"><i class="concept-chip chip-1"></i>Orange cluster</span></figcaption></figure>'
+        '<div class="concept-card linkage-formulas">'
+        f'<div><h3>Rule</h3>{equation(formula)}</div>'
+        f'<div class="linkage-substitution"><h3>For these points</h3>{equation(calculation)}</div>'
+        '</div></div>'
+    )
+
+
 def total_probability(equation):
     genres = (("Pop", 60, 50), ("Rock", 40, 25))
     routes = []
@@ -420,14 +735,51 @@ def total_probability(equation):
     )
 
 
-def training_loop():
+def training_loop(equation):
+    def contribution(index):
+        return (
+            rf"\class{{loop-parameter}}{{\pi_{index}}}\mathcal N"
+            rf"(x_i;\class{{loop-parameter}}{{\mu_{index}}},\class{{loop-parameter}}{{\Sigma_{index}}})"
+        )
+
+    p = r"\class{loop-membership}{p_{ik}}"
+    posterior = rf"p_{{ik}}=\frac{{{contribution('k')}}}{{\sum_{{y=1}}^K{contribution('y')}}}"
+    weighted_count = rf"\sum_{{i=1}}^n {p}"
+    updates = (
+        r"\begin{aligned}"
+        rf"\hat\mu_k&=\frac{{{weighted_count}x_i}}{{{weighted_count}}}\\"
+        rf"\hat\Sigma_k&=\frac{{{weighted_count}(x_i-\mu_k)(x_i-\mu_k)^\top}}{{{weighted_count}}}\\"
+        rf"\hat\pi_k&=\frac{{{weighted_count}}}{{n}}"
+        r"\end{aligned}"
+    )
     return (
         '<div class="training-loop">'
-        '<ol aria-label="Two steps in a training round">'
-        '<li><h3>Estimate the posteriors</h3><p>Start with a mixture. Its means, covariances, and priors tell us how likely each cluster is for each row.</p></li>'
-        '<li><h3>Update the mixture</h3><p>Use the posteriors as weights. They tell us how much each row contributes to each cluster’s new parameters.</p></li>'
-        '</ol><p class="training-return"><span aria-hidden="true">↶</span> Feed the updated mixture back into the next round.</p></div>'
+        '<ol aria-label="Circular dependency between parameters and posteriors">'
+        f'<li><h3>To compute the posteriors</h3>{equation(posterior)}'
+        '<p>The <strong class="loop-parameter">priors, means, and covariances</strong> go into Bayes’ formula.</p></li>'
+        f'<li><h3>To update the parameters</h3>{equation(updates)}'
+        '<p>All three updates use the <strong class="loop-membership">posterior weights</strong>.</p></li>'
+        '</ol><p class="training-return"><span aria-hidden="true">↶</span> The updated parameters go back into the posterior formula.</p></div>'
     )
+
+
+def hierarchy_applications():
+    cases = (
+        ("Customer support", "Compare requests by the similarity of their text.",
+         "Route broad issues to the right team.", "Split billing issues into refunds and invoice questions."),
+        ("Product catalogues", "Compare products by their attributes.",
+         "Explore broad families such as footwear.", "Separate closely related types such as road and trail shoes."),
+        ("Environmental monitoring", "Compare river sites by their water measurements.",
+         "Identify groups of sites with similar overall profiles.", "Look for subgroups within a region with different nutrient levels."),
+    )
+    cards = []
+    for heading, inputs, broad, fine in cases:
+        cards.append(
+            f'<article class="concept-card"><div class="concept-copy"><h3>{heading}</h3><p>{inputs}</p></div>'
+            f'<dl class="hierarchy-levels"><div><dt>Broad groups</dt><dd>{broad}</dd></div>'
+            f'<div><dt>Finer groups</dt><dd>{fine}</dd></div></dl></article>'
+        )
+    return '<div class="hierarchy-applications">' + concept_grid(*cards) + '</div>'
 
 
 def hard_membership():
@@ -710,10 +1062,14 @@ def one_hot_example(equation):
 
 
 def lesson_visual(key, equation):
+    if key == "linkage-overview":
+        return linkage_overview()
     if key == "total-probability":
         return total_probability(equation)
+    if key == "hierarchy-applications":
+        return hierarchy_applications()
     if key == "gmm-training-loop":
-        return training_loop()
+        return training_loop(equation)
     if key == "hard-membership":
         return hard_membership()
     if key == "variance-covariance":
@@ -784,31 +1140,17 @@ def examples():
     cases["em-rounds"] = em_rounds()
     cases["elbow-gap"] = ("Inspect K", [(str(k), *elbow_gap(k)) for k in (2, 3, 4)])
     cases["mean"] = states("Trial centroid", [i/4 for i in range(17)], mean)
-    cases["weighted"] = states("Membership of the point at 4", [.1,.3,.5,.7,.9], weighted)
     cases["alternation"] = ("Algorithm step", [
         ("Hard E-step analogue", *result("Point → one membership flag equal to 1", "K-means uses the closest centroid as its single assignment.")),
         ("Soft E-step", *result("Point → a probability for each component", "The Gaussian mixture uses its current parameters to obtain each posterior.")),
         ("Hard update", *result("Update each centroid using only its own points", "Ordinary means use membership flags as 0 or 1 weights.")),
         ("Soft M-step", *result("Update each component using its fractional counts", "Means, covariances and priors all use the same posteriors."))])
-    cases["first-merge"] = states("Compare a pair", [(0,2),(0,5),(0,9),(2,5),(2,9),(5,9)],
-            lambda ab: (f'|{ab[1]} − {ab[0]}| = {ab[1]-ab[0]}',
-                        'This is the closest pair.' if ab==(0,2) else 'There is a shorter pair in this dataset.',
-                        axis([(x,str(x),1 if x in ab else 0,91) for x in (0,2,5,9)], (0,9))))
     cases["merge-count"] = states("Merges completed", [0,1,2,3],
             lambda i: (f'{4-i} {"cluster remains" if i == 3 else "clusters remain"}',
                        groups[i],tree([0,2,4,7][i])))
     cases["cut"] = states("Cut height", range(9), lambda height: cut(height, groups))
-    cases["linkage"] = ("Rule and position of group B", [
-        (f"{method} · {'shifted left' if shift else 'starting position'}", *linkage((method,shift)))
-        for shift in (0,-6) for method in ("Complete","Single","Average","Centroid")])
-    cases["next-merge"] = ("Linkage rule", [
-        (name, *result(f'Distance from {{0,2}} to 5 is {distance}',
-                       'The distance from 5 to 9 is 4. ' + interpretation))
-        for name, distance, interpretation in (
-            ("Single",3,"Join {0,2} and 5 next."),
-            ("Complete",5,"Join 5 and 9 next."),
-            ("Average",4,"Two candidate merges tie at distance 4."),
-            ("Centroid",4,"Two candidate merges tie at distance 4."))])
+    cases["linkage"] = linkage_example()
+    cases["next-merge"] = next_merge_example()
     cases["projection"] = states("Angle in degrees", range(-90,91,15),
         lambda angle: (f'Score = {fmt(3*cos(radians(angle))+sin(radians(angle)))}',
                        'The orange point is the projection. The dashed segment meets the candidate axis at a right angle.',

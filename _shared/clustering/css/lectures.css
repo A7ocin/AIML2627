@@ -189,6 +189,52 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 }
 .example-panel.proof-panel { grid-template-columns: minmax(0,.7fr) minmax(0,1.3fr); }
 .reveal .proof-panel .lesson-formula { font-size: 29px; padding: 22px 16px; }
+.weighted-reference {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--example-edge);
+}
+.weighted-reference > div {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid var(--example-edge);
+  border-radius: 8px;
+  text-align: center;
+}
+.weighted-reference h3, .reveal .weighted-reference h3 {
+  margin: 0;
+  color: var(--plot-green);
+  font: 650 .85em/1.3 "Segoe UI", Arial, sans-serif;
+}
+.weighted-reference .lesson-formula { align-items: center; padding: 5px 0; font-size: 29px; }
+.weighted-count .lesson-formula { justify-content: start; padding: 10px 0; font-size: 27px; color: var(--plot-green); }
+.weighted-results, .reveal .weighted-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--example-edge);
+  font-variant-numeric: tabular-nums;
+}
+.weighted-results dt { color: var(--example-muted); font-size: .79em; }
+.weighted-results dd, .reveal .weighted-results dd { margin: 0; }
+.clustering-handout .weighted-reference .lesson-formula { padding: 5px 0; font-size: 19px; }
+.clustering-handout .weighted-count .lesson-formula { padding: 7px 0; font-size: 18px; }
+@media (max-width: 1150px) {
+  .clustering-handout [data-example="weighted"] .example-panel.with-visual { grid-template-columns: 1fr; }
+}
+@media (max-width: 1030px) {
+  .clustering-handout .weighted-reference { grid-template-columns: 1fr; }
+}
+@media (max-width: 390px) {
+  .clustering-handout .weighted-count .lesson-formula { font-size: 15px; }
+}
 .example-plot { display: block; width: 100%; max-height: 335px; }
 .example-plot text { fill: var(--example-text); text-anchor: middle; font: 21px "Segoe UI", Arial, sans-serif; }
 .example-plot .plot-axis { stroke: var(--example-edge); fill: none; stroke-width: 2px; }
@@ -361,6 +407,8 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 .handout-walkthrough .lesson-formula { margin-top: .5em; }
 .training-loop {
   --loop-arrow: #84e6d4;
+  --loop-parameter: #a7cbff;
+  --loop-membership: #ffd289;
   color: #e2edf7;
 }
 .training-loop ol, .reveal .training-loop ol {
@@ -372,6 +420,11 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   padding: 0;
 }
 .training-loop li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
   position: relative;
   padding: 23px 26px;
   border: 1px solid #34475f;
@@ -393,19 +446,40 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   font-size: 27px;
 }
 .training-loop p, .reveal .training-loop p { margin: 0; font-size: 24px; line-height: 1.4; }
+.training-loop .lesson-formula { padding: 5px 0; font-size: 28px; }
+.training-loop .loop-parameter { color: var(--loop-parameter); }
+.training-loop .loop-membership { color: var(--loop-membership); }
 .training-loop p.training-return, .reveal .training-loop p.training-return {
   margin-top: 13px;
   text-align: center;
   color: var(--loop-arrow);
 }
 .training-return span { margin-right: .35em; font-size: 1.18em; }
-.clustering-handout .training-loop { --loop-arrow: #007469; color: #26394b; }
+.clustering-handout .training-loop {
+  --loop-arrow: #007469;
+  --loop-parameter: #17528b;
+  --loop-membership: #854709;
+  color: #26394b;
+}
 .clustering-handout .training-loop li { padding: 15px; border-color: #c2d7d6; background: #eff5f3; }
 .clustering-handout .training-loop h3 { font-size: 18px; }
 .clustering-handout .training-loop p { font-size: 16px; }
+.clustering-handout .training-loop .lesson-formula { padding: 7px 0; font-size: clamp(15px, 4.7vw, 20px); }
 [data-example="em-rounds"] > [aria-live] { display: grid; }
 [data-example="em-rounds"] .example-panel { grid-area: 1 / 1; }
 [data-example="em-rounds"] .example-panel[hidden] { display: grid; visibility: hidden; }
+.em-round-changes, .reveal .em-round-changes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: .79em;
+}
+.em-round-changes > div { border: 1px solid var(--example-edge); border-radius: 7px; padding: 6px 10px; }
+.em-round-changes dt { color: var(--example-muted); }
+.em-round-changes dd, .reveal .em-round-changes dd { font-weight: 650; margin: 0; }
+.em-round-changes[data-em-phase="e"] > div:last-child dd,
+.em-round-changes[data-em-phase="m"] > div:first-child dd { color: var(--plot-green); }
 .em-round-stats, .reveal .em-round-stats {
   display: grid;
   gap: 6px;
@@ -418,6 +492,7 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 .em-round-plot .em-observation { fill: var(--example-muted); }
 .em-round-plot .em-inspected { fill: var(--example-surface); stroke: var(--example-text); stroke-width: 2.5px; }
 .em-round-plot text.em-axis-title { text-anchor: start; font-size: 18px; }
+.em-round-visual { align-self: start; min-width: 0; }
 .em-round-visual > p, .reveal .em-round-visual > p {
   margin: 5px 0 0;
   text-align: center;
@@ -432,7 +507,7 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   background: var(--plot-orange);
 }
 .em-membership > span { display: block; width: var(--share); height: 100%; background: var(--plot-blue); }
-@media (max-width: 620px) {
+@media (max-width: 1140px) {
   .clustering-handout .training-loop ol { grid-template-columns: 1fr; gap: 28px; }
   .clustering-handout .training-loop li:first-child::after {
     content: "↓";
@@ -450,6 +525,7 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
     --example-surface: white;
     --plot-orange: #bc5321;
     --plot-blue: #1f68a5;
+    --plot-green: #006d67;
   }
   #chapter-em-rounds .print-proof li { break-inside: avoid; }
   #chapter-em-rounds .print-proof .example-plot { max-height: 3.6cm; }
@@ -555,6 +631,151 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   gap: 22px;
 }
 .concept-columns-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.linkage-overview .concept-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.linkage-overview .concept-copy { border-top: 1px solid #34475f; }
+.linkage-arc { fill: none; stroke: #77decf; stroke-width: 3; }
+.linkage-arc-muted { stroke: #667a93; stroke-width: 1.5; stroke-dasharray: 6 5; }
+.linkage-mean { fill: #101924; stroke-width: 3; }
+.linkage-position, .linkage-distance {
+  fill: #e5eef8;
+  text-anchor: middle;
+  font: 20px "Segoe UI", Arial, sans-serif;
+}
+.linkage-distance {
+  fill: #a9f1e0;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: #101924;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.linkage-worked { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 20px; }
+.linkage-worked figure, .reveal .linkage-worked figure {
+  display: grid;
+  align-content: center;
+  width: auto;
+  margin: 0;
+  background: #101924;
+}
+.linkage-worked figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 26px;
+  padding: 8px 12px 16px;
+  color: #e5eef8;
+  font-size: 19px;
+}
+.linkage-formulas { display: grid; align-content: center; padding: 12px 18px; }
+.linkage-formulas > div { min-width: 0; padding: 9px 0; }
+.linkage-formulas h3, .reveal .linkage-formulas h3 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  color: #8ce7d5;
+}
+.linkage-formulas .lesson-formula { padding: 7px 0; font-size: 28px; }
+.linkage-substitution { border-top: 1px solid #34475f; color: #a9f1e0; }
+.clustering-handout .linkage-overview .concept-copy { border-color: #c2d7d6; }
+.clustering-handout .linkage-worked figure { background: #101924; }
+.clustering-handout .linkage-worked figcaption { font-size: 14px; }
+.clustering-handout .linkage-formulas h3 { font-size: 16px; color: #006d67; }
+.clustering-handout .linkage-formulas .lesson-formula { padding: 7px 0; font-size: 17px; }
+.clustering-handout .linkage-substitution { color: #006d67; border-color: #c2d7d6; }
+@media (max-width: 1150px) {
+  .clustering-handout .linkage-worked { grid-template-columns: 1fr; }
+  .clustering-handout .linkage-overview .concept-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .clustering-handout .linkage-overview .concept-grid { grid-template-columns: 1fr; }
+  .clustering-handout .linkage-formulas { padding-inline: 8px; }
+  .clustering-handout .linkage-formulas .lesson-formula { font-size: clamp(12px, 3.75vw, 17px); }
+}
+
+:is([data-example="linkage"], [data-example="next-merge"]) .concept-plot {
+  max-height: 390px;
+  border-radius: 8px;
+}
+.hierarchy-plot-label {
+  paint-order: stroke;
+  stroke: #101924;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.hierarchy-centroid { fill: #101924; stroke-width: 3px; }
+.hierarchy-other { opacity: .63; }
+.example-copy > .hierarchy-calculation, .reveal .example-copy > .hierarchy-calculation {
+  margin-top: .75em;
+  padding: .5em .65em;
+  border-radius: 6px;
+  background: var(--example-surface);
+  color: var(--example-text);
+  font-variant-numeric: tabular-nums;
+}
+.hierarchy-calculation strong, .hierarchy-winner { color: var(--plot-green); }
+.hierarchy-pair-distances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3em .85em;
+  margin-top: .65em;
+  padding-inline: .65em;
+  font-size: .88em;
+  color: var(--example-muted);
+}
+.hierarchy-pair-distances strong {
+  margin-left: .35em;
+  color: var(--example-text);
+  font-variant-numeric: tabular-nums;
+}
+.hierarchy-candidates, .reveal .hierarchy-candidates {
+  width: 100%;
+  margin: .8em 0 0;
+  border-collapse: collapse;
+  font-size: .86em;
+  line-height: 1.3;
+}
+.hierarchy-candidates :is(th, td), .reveal .hierarchy-candidates :is(th, td) {
+  padding: .4em .5em;
+  border: 0;
+  border-bottom: 1px solid var(--example-edge);
+  text-align: left;
+}
+.hierarchy-candidates tbody th { font-weight: 500; }
+.hierarchy-candidates tbody td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hierarchy-candidates .hierarchy-winner { background: var(--example-surface); }
+.hierarchy-candidates td strong { display: block; font-size: .85em; }
+@media (max-width: 1150px) {
+  .clustering-handout :is([data-example="linkage"], [data-example="next-merge"]) .example-panel.with-visual {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hierarchy-applications .concept-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.hierarchy-levels, .reveal .hierarchy-levels {
+  display: grid;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0 23px 20px;
+  font-size: 22px;
+  line-height: 1.35;
+}
+.hierarchy-levels > div {
+  padding: 10px 12px;
+  background: #101924;
+  border-left: 3px solid #78acf9;
+  border-radius: 0 7px 7px 0;
+}
+.hierarchy-levels > div + div { border-left-color: #55dfc8; }
+.hierarchy-levels dt { font-weight: 650; color: #a7cbff; }
+.hierarchy-levels > div + div dt { color: #a9f1e0; }
+.hierarchy-levels dd, .reveal .hierarchy-levels dd { margin: 3px 0 0; }
+.clustering-handout .hierarchy-levels { padding: 0 14px 14px; font-size: 15px; }
+.clustering-handout .hierarchy-levels > div { background: white; }
+.clustering-handout .hierarchy-levels dt { color: #17528b; }
+.clustering-handout .hierarchy-levels > div + div dt { color: #006d67; }
 .total-probability {
   --route-surface: #151f2e;
   --route-edge: #34475f;
@@ -658,6 +879,15 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 .concept-ray { opacity: .77; stroke-width: 2; }
 .concept-selected { fill: #101924; stroke: #f1f7ff; stroke-width: 3; }
 .concept-hint { fill: #e5eef8; font: 15px "Segoe UI", Arial, sans-serif; }
+[data-example="first-merge"] .concept-plot { max-height: 390px; border-radius: 8px; }
+[data-example="first-merge"] .first-merge-guide {
+  paint-order: stroke;
+  stroke: #101924;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+[data-example="first-merge"] .example-copy .lesson-formula { margin-top: .65em; }
+.clustering-handout [data-example="first-merge"] .lesson-formula { font-size: clamp(14px, 3.8vw, 20px); }
 #hard-membership .concept-plot, #chapter-hard-membership .concept-plot {
   box-sizing: border-box;
   max-height: 340px;

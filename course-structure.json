@@ -56,9 +56,10 @@
         "L00-O01",
         "L00-O03"
       ],
-      "slides": 30,
+      "slides": 53,
       "chapters": 27,
-      "labs": 0
+      "labs": 0,
+      "category": "History of artificial intelligence"
     },
     {
       "number": 2,
@@ -71,7 +72,7 @@
       "topics": [
         "AI winters and expert systems",
         "Neural networks, data and computation",
-        "Deep learning and generative AI"
+        "Deep learning, generative AI and structured decisions"
       ],
       "intro": "Build on the early foundations to follow changing expectations, renewed neural learning and the rise of modern generative models.",
       "takeaways": [
@@ -118,11 +119,14 @@
         "L00-C05",
         "L00-C06",
         "L00-C07",
-        "L00-O02"
+        "L00-O01",
+        "L00-O02",
+        "L00-O03"
       ],
-      "slides": 32,
-      "chapters": 29,
-      "labs": 0
+      "slides": 57,
+      "chapters": 30,
+      "labs": 0,
+      "category": "History of artificial intelligence"
     },
     {
       "number": 3,
@@ -177,9 +181,10 @@
         "L01-C05",
         "L01-O02"
       ],
-      "slides": 26,
+      "slides": 43,
       "chapters": 23,
-      "labs": 5
+      "labs": 5,
+      "category": "Search algorithms"
     },
     {
       "number": 4,
@@ -235,9 +240,10 @@
         "L01-O01",
         "L01-O03"
       ],
-      "slides": 24,
+      "slides": 37,
       "chapters": 22,
-      "labs": 4
+      "labs": 4,
+      "category": "Search algorithms"
     },
     {
       "number": 5,
@@ -246,11 +252,11 @@
       "half": 1,
       "part": 1,
       "title": "Constraint satisfaction · Part 1",
-      "subtitle": "Modeling, backtracking and propagation",
+      "subtitle": "Modeling, backtracking and generalized arc consistency",
       "topics": [
-        "Variables, domains and constraints",
+        "Variables, domains, assignments and constraints",
         "Backtracking and variable ordering",
-        "Support, propagation and local consistency"
+        "Constraint networks, support and GAC propagation"
       ],
       "intro": "Translate a problem into legal assignments and remove impossible choices before doing more search.",
       "takeaways": [
@@ -290,9 +296,10 @@
         "L02-O01",
         "L02-O02"
       ],
-      "slides": 24,
-      "chapters": 21,
-      "labs": 3
+      "slides": 37,
+      "chapters": 34,
+      "labs": 4,
+      "category": "Constraint satisfaction"
     },
     {
       "number": 6,
@@ -303,9 +310,9 @@
       "title": "Constraint satisfaction · Part 2",
       "subtitle": "Domain splitting and local search",
       "topics": [
-        "Split domains to complete the search",
-        "Repair assignments with local search",
-        "Escape local minima with annealing"
+        "Domain splitting with consistency",
+        "Random sampling, random walks and iterative best improvement",
+        "Tabu search, restarts and simulated annealing"
       ],
       "intro": "Combine propagation with branching, then contrast systematic search with methods that repair complete assignments.",
       "takeaways": [
@@ -340,13 +347,12 @@
       "questions": [
         "L02-C05",
         "L02-C06",
-        "L02-C07",
-        "L02-C08",
-        "L02-O03"
+        "L02-C08"
       ],
-      "slides": 21,
-      "chapters": 19,
-      "labs": 3
+      "slides": 41,
+      "chapters": 39,
+      "labs": 10,
+      "category": "Constraint satisfaction"
     },
     {
       "number": 7,
@@ -357,8 +363,8 @@
       "title": "Introduction to machine learning · Part 1",
       "subtitle": "Learning settings and applications",
       "topics": [
-        "Training, inference and learning signals",
-        "Supervised, unsupervised and self-supervised learning",
+        "Training and inference",
+        "Supervised, unsupervised, self-supervised, semi-supervised and weakly supervised learning",
         "Reinforcement learning and application domains"
       ],
       "intro": "Identify what a system learns from, what it predicts, and how different learning settings appear in practical tasks.",
@@ -395,9 +401,10 @@
         "L03-C04",
         "L03-O01"
       ],
-      "slides": 21,
-      "chapters": 18,
-      "labs": 3
+      "slides": 34,
+      "chapters": 31,
+      "labs": 3,
+      "category": "Introduction to machine learning"
     },
     {
       "number": 8,
@@ -408,8 +415,8 @@
       "title": "Introduction to machine learning · Part 2",
       "subtitle": "Data, models and generalization",
       "topics": [
-        "Features, targets and data tables",
-        "Model families, residuals and noise",
+        "Predictors, outcomes, datasets and matrix notation",
+        "Hypothesis spaces, predictions and residuals",
         "Training, validation, testing and leakage"
       ],
       "intro": "Work from a concrete dataset to a prediction model, then evaluate whether the learned relationship transfers to new cases.",
@@ -450,9 +457,10 @@
         "L03-O02",
         "L03-O03"
       ],
-      "slides": 22,
-      "chapters": 20,
-      "labs": 3
+      "slides": 28,
+      "chapters": 26,
+      "labs": 3,
+      "category": "Introduction to machine learning"
     },
     {
       "number": 9,
@@ -461,11 +469,11 @@
       "half": 1,
       "part": 1,
       "title": "Regression · Part 1",
-      "subtitle": "Fitting and evaluating prediction models",
+      "subtitle": "Linear and polynomial regression",
       "topics": [
-        "Straight lines, residuals and least squares",
-        "Fit metrics and held-out evaluation",
-        "Polynomial features, overfitting and underfitting"
+        "Residuals, ordinary least squares and normal equations",
+        "RSS, TSS, RSE, R² and test RMSE",
+        "Polynomial features, underfitting and overfitting"
       ],
       "intro": "Fit numerical predictions and compare simple and flexible models using both training and held-out evidence.",
       "takeaways": [
@@ -507,9 +515,10 @@
         "L04-C05",
         "L04-O01"
       ],
-      "slides": 26,
-      "chapters": 23,
-      "labs": 6
+      "slides": 40,
+      "chapters": 40,
+      "labs": 7,
+      "category": "Regression"
     },
     {
       "number": 10,
@@ -521,8 +530,8 @@
       "subtitle": "Uncertainty, inference and interpretation",
       "topics": [
         "Bias, variance and model selection",
-        "Slope tests and confidence intervals",
-        "Multiple predictors, confounding and diagnostics"
+        "Slope uncertainty, t tests, p-values and confidence intervals",
+        "Multiple regression, confounding and LINE assumptions"
       ],
       "intro": "Explain how fitted models vary, quantify uncertainty, and interpret associations without confusing them with causal effects.",
       "takeaways": [
@@ -562,15 +571,13 @@
       ],
       "questions": [
         "L04-C06",
-        "L04-C07",
         "L04-C08",
-        "L04-C09",
-        "L04-O02",
-        "L04-O03"
+        "L04-C09"
       ],
-      "slides": 27,
-      "chapters": 25,
-      "labs": 5
+      "slides": 39,
+      "chapters": 39,
+      "labs": 8,
+      "category": "Regression"
     },
     {
       "number": 11,
@@ -579,11 +586,11 @@
       "half": 1,
       "part": 1,
       "title": "Classification · Part 1",
-      "subtitle": "Probabilities, Naive Bayes and logistic predictions",
+      "subtitle": "Class probabilities, Naive Bayes and logistic regression",
       "topics": [
-        "Class probabilities and decision errors",
-        "Naive Bayes and its assumptions",
-        "Logistic probabilities and thresholds"
+        "Class uncertainty and the optimal Bayes classifier",
+        "Naive Bayes and Gaussian likelihoods",
+        "Logistic regression and maximum likelihood estimation"
       ],
       "intro": "Connect class probabilities to decisions, build a Naive Bayes model, and introduce the logistic probability curve.",
       "takeaways": [
@@ -620,14 +627,12 @@
         "L05-C01",
         "L05-C02",
         "L05-C03",
-        "L05-C04",
-        "L05-C05",
-        "L05-O01",
-        "L05-O02"
+        "L05-C04"
       ],
-      "slides": 25,
-      "chapters": 22,
-      "labs": 4
+      "slides": 40,
+      "chapters": 39,
+      "labs": 7,
+      "category": "Classification"
     },
     {
       "number": 12,
@@ -636,11 +641,11 @@
       "half": 2,
       "part": 2,
       "title": "Classification · Part 2",
-      "subtitle": "Fitting logistic models and nearest neighbors",
+      "subtitle": "Classification and regression with nearest neighbors",
       "topics": [
-        "Likelihood and logistic fitting",
-        "Neighbor voting, distance and scaling",
-        "Validation, complexity and evaluation"
+        "Parametric and nonparametric models",
+        "Neighbor votes, local density and Bayes’ theorem",
+        "KNN regression, model complexity and validation"
       ],
       "intro": "Continue from the logistic curve to its fitting objective, then compare neighbor methods and select a prediction procedure fairly.",
       "takeaways": [
@@ -680,15 +685,12 @@
         "Separate logistic probabilities from the threshold used to make a decision."
       ],
       "questions": [
-        "L05-C06",
-        "L05-C07",
-        "L05-C08",
-        "L05-C09",
-        "L05-O03"
+        "L05-C08"
       ],
-      "slides": 28,
-      "chapters": 26,
-      "labs": 6
+      "slides": 32,
+      "chapters": 31,
+      "labs": 8,
+      "category": "Classification"
     },
     {
       "number": 13,
@@ -697,59 +699,55 @@
       "half": 1,
       "part": 3,
       "title": "Classification · Part 3",
-      "subtitle": "Perceptrons and linear support-vector machines",
+      "subtitle": "McCulloch & Pitts neuron and perceptron",
       "topics": [
-        "Threshold units and perceptron learning",
-        "Linear boundaries and the XOR limitation",
-        "Margins, support vectors and soft-margin SVMs"
+        "6.1 · McCulloch & Pitts Neuron",
+        "6.2 · Perceptron",
+        "6.2.1 · Learning rate",
+        "6.2.2 · What’s next"
       ],
-      "intro": "Learn a linear boundary, inspect its limitations, and use margins to distinguish among possible separators.",
+      "intro": "From a hand-set threshold for AND to a learned separator. XOR shows the limit of a single straight boundary.",
       "takeaways": [
-        "Explain how a perceptron uses mistakes as feedback.",
-        "Recognize when a straight boundary is insufficient.",
-        "Explain the roles of margins, support vectors and allowed violations."
+        "Use an input sum and a threshold to reproduce AND.",
+        "Explain how a perceptron learns by correcting mistakes.",
+        "Use XOR to explain the limits of a single linear separator."
       ],
       "source_slides": [
         "title",
         "map",
         "and-lab",
         "threshold",
+        "threshold-calculation",
+        "and-derivation",
         "threshold-lab",
-        "and-fit-lab",
-        "perceptron",
+        "perceptron-mark-i",
         "noisy-lab",
+        "perceptron",
+        "learn-perceptron-weights",
+        "perceptron-video",
         "update",
         "update-intuition",
+        "perceptron-question-formulas",
+        "perceptron-question-solution",
         "training-lab",
         "perceptron-fit-lab",
-        "convergence",
         "learning-rate",
         "xor-lab",
         "xor-proof",
-        "separators-lab",
-        "hyperplane",
-        "margin-source-lab",
-        "distance",
-        "margin-width",
-        "margin-lab",
-        "primal",
-        "support-vectors",
-        "soft-margin",
-        "hinge"
+        "perceptrons-1969",
+        "perceptron-ai-winter"
       ],
       "recap": [],
       "questions": [
         "L06-C01",
         "L06-C02",
         "L06-C03",
-        "L06-C04",
-        "L06-C05",
-        "L06-C06",
-        "L06-O01"
+        "L06-C04"
       ],
-      "slides": 29,
-      "chapters": 26,
-      "labs": 10
+      "slides": 26,
+      "chapters": 22,
+      "labs": 9,
+      "category": "Classification"
     },
     {
       "number": 14,
@@ -758,107 +756,166 @@
       "half": 2,
       "part": 4,
       "title": "Classification · Part 4",
-      "subtitle": "Feature maps and kernel support-vector machines",
+      "subtitle": "Support Vector Machines",
       "topics": [
-        "Feature maps and nonlinear boundaries",
-        "From feature-space optimization to kernels",
-        "Kernel choices, costs and validation"
+        "Classification recap and perceptron geometry",
+        "6.3 · Support Vector Machines"
       ],
-      "intro": "Represent more complex boundaries with feature maps, then derive and apply the kernel form of a support-vector machine.",
+      "intro": "Recap how classifiers make predictions, then use perceptron geometry to understand the widest separating margin and a linear SVM.",
       "takeaways": [
-        "Explain why an additional feature can simplify a boundary.",
-        "Describe the kernel trick as a feature-space similarity calculation.",
-        "Compare kernel flexibility and computational cost using validation."
+        "Explain why several lines can classify the same training points correctly.",
+        "Relate the margin width to the feature weights and write the SVM constraints.",
+        "Use signed scores, support vectors and slack to interpret a linear SVM."
       ],
       "source_slides": [
-        "circle-lab",
-        "feature-map",
-        "lift-lab",
-        "mapping-limits",
-        "mapped-primal",
-        "feature-explosion",
-        "lagrangian",
-        "stationarity",
-        "dual",
-        "kernel-identity",
-        "kernel-lab",
-        "kernel-prediction",
-        "kernel-families",
-        "svm-lab",
-        "valid-kernel",
-        "kernel-cost",
-        "workflow",
-        "practice",
-        "answers",
-        "summary",
-        "references"
+        "recap-classifiers",
+        "recap-class-probabilities",
+        "recap-neighbor-vote",
+        "recap-perceptron-learning",
+        "recap-input-point",
+        "recap-weight-direction",
+        "recap-bias-shift",
+        "recap-score-sign",
+        "recap-score-distance",
+        "separators-lab",
+        "hyperplane",
+        "margin-source-lab",
+        "distance",
+        "margin-width",
+        "margin-lab",
+        "margin-constraint",
+        "primal",
+        "svm-prediction",
+        "support-vectors",
+        "soft-margin"
       ],
       "recap": [
-        "Explain how a perceptron uses mistakes as feedback.",
-        "Recognize when a straight boundary is insufficient.",
-        "Explain the roles of margins, support vectors and allowed violations."
+        "Recall the probability, neighbor-voting and perceptron approaches to classification.",
+        "Interpret a two-feature input as a point and the perceptron weights as a normal.",
+        "Connect the score, bias, class sign and normalized perpendicular distance."
       ],
       "questions": [
-        "L06-C07",
-        "L06-C08",
-        "L06-C09",
-        "L06-O02",
-        "L06-O03"
+        "L06-C05",
+        "L06-C06"
       ],
       "slides": 25,
       "chapters": 23,
-      "labs": 4
+      "labs": 10,
+      "category": "Classification"
     },
     {
       "number": 15,
+      "pack": "15_Classification_Part_5",
+      "source": "06_Classification_2",
+      "half": 2,
+      "part": 5,
+      "title": "Classification · Part 5",
+      "subtitle": "Nonlinear SVM",
+      "topics": [
+        "6.4 · Nonlinear SVM",
+        "6.4.1 · The kernel trick"
+      ],
+      "intro": "A straight line cannot separate every class pattern. Map the inputs to a new feature space, then use the kernel trick to compute the inner products needed by an SVM.",
+      "takeaways": [
+        "Explain how a feature map can separate the center from a surrounding ring.",
+        "Follow the mapped objective, Lagrangian and dual using the same notation.",
+        "Use a kernel to compute the mapped inner products in the dual."
+      ],
+      "source_slides": [
+        "circle-lab",
+        "ring-midpoint",
+        "feature-map",
+        "height-example",
+        "lift-lab",
+        "plane-circle",
+        "mapping-limits",
+        "linear-svm-recap",
+        "mapped-primal",
+        "kernel-trick-video",
+        "kernel-trick-intro",
+        "feature-explosion",
+        "constraint-multiplier",
+        "lagrange-multipliers-intro",
+        "lagrangian",
+        "primal-vs-dual",
+        "stationarity",
+        "dual",
+        "dual-geometry",
+        "kernel-replacement",
+        "kernel-construction",
+        "practice",
+        "answers",
+        "summary"
+      ],
+      "recap": [
+        "Explain why several lines can classify the same training points correctly.",
+        "Relate the margin width to the feature weights and write the SVM constraints.",
+        "Use signed scores, support vectors and slack to interpret a linear SVM."
+      ],
+      "questions": [
+        "L06-C07",
+        "L06-C09",
+        "L06-O02"
+      ],
+      "slides": 29,
+      "chapters": 27,
+      "labs": 4,
+      "category": "Classification"
+    },
+    {
+      "number": 16,
       "pack": "15_Clustering_Part_1",
       "source": "07_Clustering",
       "half": 1,
+      "category": "Clustering",
       "part": 1,
-      "title": "Clustering and principal components · Part 1",
-      "subtitle": "K-means and Gaussian mixtures",
+      "title": "Clustering · Part 1",
+      "subtitle": "K-Means",
       "topics": [
-        "Similarity, centroids and K-means",
-        "Choosing the number of groups",
-        "Soft membership and expectation–maximization"
+        "7.1 Clustering",
+        "7.2 K-Means",
+        "7.2.1 Initialization",
+        "7.2.2 Number of clusters"
       ],
-      "intro": "Discover groups through centroids and mixture models, while checking how initialization, geometry and group count affect the result.",
+      "intro": "Find groups in unlabeled observations, fit centroids and decide how many groups are useful.",
       "takeaways": [
-        "Explain the assignment and mean-update steps of K-means.",
-        "Distinguish a tight fit from a useful choice of group count.",
-        "Explain soft membership and why convergence does not prove a global optimum."
+        "Assign points to centroids and recompute the means.",
+        "Explain why distortion falls as more centroids are allowed.",
+        "Use an elbow or mean silhouette to compare useful values of K."
       ],
       "source_slides": [
-        "title",
-        "map",
+        "unsupervised-overview",
+        "clustering-methods",
+        "pca-preview",
         "unlabeled",
+        "features",
         "data-lab",
         "meaning",
         "centroids",
+        "one-hot",
         "objective",
+        "distortion-example",
         "assign",
+        "nearest-rule",
         "update",
+        "mean-derivative",
+        "mean-example",
+        "repeat-same-step",
+        "convergence",
         "source-animation",
         "kmeans-lab",
         "initialization",
-        "limits",
         "choose-k",
+        "cluster-count-lab",
         "elbow-source",
-        "elbow",
+        "elbow-rule",
         "silhouette",
+        "silhouette-other",
         "silhouette-reading",
-        "selection-lab",
+        "silhouette-worked",
         "silhouette-lab",
-        "soft",
-        "gaussian",
-        "mixture",
-        "posterior",
-        "likelihood",
-        "em",
-        "mstep",
-        "gmm-lab",
-        "em-limits",
-        "em-kmeans"
+        "silhouette-coefficient",
+        "selection-lab"
       ],
       "recap": [],
       "questions": [
@@ -866,78 +923,240 @@
         "L07-C02",
         "L07-C03",
         "L07-C04",
-        "L07-C05",
-        "L07-C06",
         "L07-O01"
       ],
-      "slides": 33,
-      "chapters": 30,
-      "labs": 7
+      "slides": 36,
+      "chapters": 33,
+      "labs": 11
     },
     {
-      "number": 16,
+      "number": 17,
       "pack": "16_Clustering_Part_2",
       "source": "07_Clustering",
       "half": 2,
+      "category": "Clustering",
       "part": 2,
-      "title": "Clustering and principal components · Part 2",
-      "subtitle": "Hierarchical clustering, PCA and preprocessing",
+      "title": "Clustering · Part 2",
+      "subtitle": "Gaussian Mixture Clustering",
       "topics": [
-        "Hierarchies, linkage and dendrograms",
-        "PCA, projection and reconstruction",
-        "Scaling, whitening and interpretation"
+        "7.3 Gaussian Mixture Clustering",
+        "7.3.1 Training"
       ],
-      "intro": "Build nested groups, reduce the number of dimensions, and examine how preprocessing changes the structures you see.",
+      "intro": "Build a Gaussian mixture, calculate soft memberships, and learn the means, covariances, and priors.",
       "takeaways": [
-        "Read a dendrogram using its chosen distance rule.",
-        "Explain how PCA keeps directions of variation.",
-        "Describe how scaling and whitening affect interpretation."
+        "Calculate a posterior from weighted component densities.",
+        "Interpret each parameter update as a weighted calculation.",
+        "Alternate between calculating soft memberships and updating the mixture."
       ],
       "source_slides": [
+        "hard-membership",
+        "soft",
+        "bayes-mixture",
+        "gaussian",
+        "variance-covariance",
+        "covariance-component",
+        "mixture-prior",
+        "total-probability",
+        "mixture",
+        "mixture-shape",
+        "posterior",
+        "posterior-example",
+        "likelihood",
+        "likelihood-product",
+        "likelihood-lagrange",
+        "responsibilities",
+        "mstep",
+        "mstep-cov",
+        "mstep-weight",
+        "prior-proof",
+        "circular",
+        "training-posteriors",
+        "training-parameters",
+        "weighted-example",
+        "gmm-lab",
+        "em-limits",
+        "em-preview"
+      ],
+      "recap": [],
+      "questions": [],
+      "slides": 30,
+      "chapters": 28,
+      "labs": 7
+    },
+    {
+      "number": 18,
+      "pack": "17_Clustering_Part_3",
+      "source": "07_Clustering",
+      "half": 3,
+      "category": "Clustering",
+      "part": 3,
+      "title": "Clustering · Part 3",
+      "subtitle": "Expectation–Maximization and Hierarchical Clustering",
+      "topics": [
+        "7.4 Expectation-Maximization",
+        "7.5 Hierarchical clustering",
+        "7.5.1 Linkage method"
+      ],
+      "intro": "Revisit Gaussian mixture training with EM, then build a dendrogram, choose a cut, and compare linkage rules.",
+      "takeaways": [
+        "Connect soft memberships and Gaussian mixture updates through EM.",
+        "Build a dendrogram and choose a partition by cutting it.",
+        "Explain how the linkage rule can change the next merge."
+      ],
+      "source_slides": [
+        "em",
+        "em-data",
+        "em-likelihood",
+        "em-e",
+        "em-m",
+        "em-repeat",
+        "em-rounds",
+        "em-kmeans",
         "hierarchical",
+        "hierarchy-applications",
+        "algorithm",
+        "near-pairs",
+        "singleton",
+        "merge-count",
         "dendrogram-source",
+        "leaves",
+        "height",
         "cut",
+        "cut-example",
+        "select-cut",
         "linkage",
+        "cross-pairs",
+        "linkage-overview",
+        "complete-link",
+        "single-link",
+        "average-link",
+        "centroid-link",
+        "linkage-example",
+        "next-merge",
         "hierarchy-lab",
+        "tree-compare",
         "hierarchy-limits",
+        "group-recap"
+      ],
+      "recap": [],
+      "questions": [
+        "L07-C07",
+        "L07-O03"
+      ],
+      "slides": 37,
+      "chapters": 34,
+      "labs": 9
+    },
+    {
+      "number": 19,
+      "pack": "18_Feature_Analysis_Part_1",
+      "source": "07_Clustering",
+      "half": 4,
+      "category": "Feature analysis",
+      "part": 1,
+      "title": "Feature analysis · Part 1",
+      "subtitle": "Feature analysis: principal components",
+      "topics": [
+        "7.6 Feature analysis: principal components",
+        "7.6.1 Applications"
+      ],
+      "intro": "Find the directions in which observations vary most and use them for compression and visualization.",
+      "takeaways": [
+        "Calculate a score along a principal direction.",
+        "Connect an eigenvalue to the variance that its component captures.",
+        "Use retained scores for reconstruction or visualization."
+      ],
+      "source_slides": [
         "pca-intro",
         "aligned-lab",
         "rotated-lab",
+        "basis",
+        "projection",
+        "projection-example",
         "center",
         "variance",
+        "variance-derivation",
+        "unit-length",
+        "unit-example",
+        "pca-lagrange",
         "eigen",
+        "eigen-variance",
+        "remaining-components",
         "pca-lab",
-        "reconstruct",
+        "scores",
+        "variance-share",
         "applications",
+        "reconstruct",
+        "compression-example",
+        "visualization",
+        "preprocessing-bridge"
+      ],
+      "recap": [],
+      "questions": [
+        "L07-C08",
+        "L07-O02"
+      ],
+      "slides": 27,
+      "chapters": 24,
+      "labs": 7
+    },
+    {
+      "number": 20,
+      "pack": "19_Feature_Analysis_Part_2",
+      "source": "07_Clustering",
+      "half": 5,
+      "category": "Feature analysis",
+      "part": 2,
+      "title": "Feature analysis · Part 2",
+      "subtitle": "PCA for Preprocessing",
+      "topics": [
+        "7.6.1.1 PCA for Preprocessing",
+        "Normalization",
+        "Standardization",
+        "PCA Whitening"
+      ],
+      "intro": "Compare normalization, standardization and PCA whitening, and see how each changes the geometry of the data.",
+      "takeaways": [
+        "Distinguish range scaling, variance scaling and whitening.",
+        "Explain how whitening uses the PCA directions and eigenvalues.",
+        "Apply the same fitted transformation to new observations."
+      ],
+      "source_slides": [
         "scale-source",
+        "distance-scale",
+        "neighbor-scale",
         "scaling",
-        "preprocessing-lab",
+        "normalization",
+        "normalization-example",
+        "normalization-range",
+        "standardization",
+        "standardization-calc",
+        "standardization-shape",
+        "standardized-cov",
         "whitening",
+        "whitening-rotate",
+        "whitening-scale",
+        "whitening-calc",
+        "whitening-dependence",
+        "whitening-small",
+        "preprocessing-lab",
+        "compare-pipeline",
+        "fit-transform",
         "workflow",
         "practice",
-        "answers",
-        "summary",
-        "references"
+        "summary"
       ],
-      "recap": [
-        "Explain the assignment and mean-update steps of K-means.",
-        "Distinguish a tight fit from a useful choice of group count.",
-        "Explain soft membership and why convergence does not prove a global optimum."
-      ],
+      "recap": [],
       "questions": [
-        "L07-C07",
-        "L07-C08",
         "L07-C09",
-        "L07-C10",
-        "L07-O02",
-        "L07-O03"
+        "L07-C10"
       ],
       "slides": 28,
-      "chapters": 26,
-      "labs": 7
+      "chapters": 25,
+      "labs": 10
     }
   ],
   "original_content_slides": 364,
   "questions": 92,
-  "interactive_examples": 70
+  "interactive_examples": 126
 }
