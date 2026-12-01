@@ -1,8 +1,44 @@
-(function(){'use strict';const E=ClusterEngine,C=['#6ea8fe','#f4a261','#45d6c0','#ba8cff','#f0759b','#d5d96b','#d992ef','#8bccf0','#edc69b','#97dba9'],clone=o=>JSON.parse(JSON.stringify(o)),fmt=(v,n=3)=>v===null?'not defined':Number(v).toFixed(n),pct=v=>fmt(v*100,1)+'%',xy=t=>t.x.map((x,i)=>[x,t.y[i]]);
+(function(){'use strict';const E=ClusterEngine,C=['#6ea8fe','#f4a261','#45d6c0','#ba8cff','#f0759b','#d5d96b','#d992ef','#8bccf0','#edc69b','#97dba9','#e7dfef','#e98252'],clone=o=>JSON.parse(JSON.stringify(o)),fmt=(v,n=3)=>v===null?'not defined':Number(v).toFixed(n),pct=v=>fmt(v*100,1)+'%',xy=t=>t.x.map((x,i)=>[x,t.y[i]]);
 const select=(k,label,values,value)=>`<label>${label}<select aria-label="${label}" data-setting="${k}">${values.map(v=>`<option value="${v}" ${String(v)===String(value)?'selected':''}>${v}</option>`).join('')}</select></label>`,range=(k,label,min,max,step,value)=>`<label>${label}<input aria-label="${label}" data-setting="${k}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output data-output="${k}">${value}</output></label>`,button=(k,t)=>`<button type="button" data-action="${k}">${t}</button>`,box=(l,t)=>`<div class="rg-box"><div class="rg-heading">${l}</div>${t}</div>`,metric=(l,v)=>box(l,`<div class="rg-metric">${v}</div>`),small=t=>`<p class="rg-small">${t}</p>`;
 const modernDeck = document.body.hasAttribute('data-clustering-deck');
 const squaredLabel = 'Squared Euclidean';
 const scoreCache = new Map();
+
+// A small fixed cloud makes both endpoint partitions possible to see at once.
+const countPoints = [
+  [-3.5,.3],[-3,.9],[-2.3,.35],[-2.7,-.3],
+  [-.5,2.5],[.2,2.8],[.55,1.9],[-.25,1.75],
+  [1.8,-.3],[2.45,.1],[3,-.25],[2.6,-.8],
+];
+
+function countView(model, layout) {
+  const {k, fit} = model;
+  const n = countPoints.length;
+  layout.xaxis.range = [-4.7,4.2];
+  layout.yaxis.range = [-1.7,3.55];
+  const pointTrace = scatter(countPoints, fit.labels);
+  pointTrace.marker.size = 13;
+  pointTrace.customdata = fit.labels.map((label, i) => [i+1,label+1]);
+  pointTrace.hovertemplate = 'Point %{customdata[0]}<br>Cluster %{customdata[1]}<br>(%{x:.2f}, %{y:.2f})<extra></extra>';
+  const centerTrace = centers(fit.centers);
+  centerTrace.hovertemplate = 'Centroid %{customdata}<br>(%{x:.2f}, %{y:.2f})<extra></extra>';
+  if (k === n) {
+    // Rings keep the observations visible when every centroid sits on its point.
+    centerTrace.marker = {symbol:'circle-open',color:'#f1f4fa',size:23,line:{width:2.4}};
+  }
+  const explanation = k === 1
+    ? 'One centroid summarizes all 12 points. Its position is their overall mean.'
+    : k === n
+      ? 'Every point is a cluster of its own. Its centroid lands on it and the distortion is zero.'
+      : 'Each centroid summarizes its assigned points. Compare how tightly each group fits around its center.';
+  const side = metric('Fitted clusters K',k) + metric('Distortion J',fmt(fit.inertia,2)) +
+    box('What the fit shows',small(explanation)) +
+    box('Run result',small(fit.converged
+      ? 'Assignments stabilized after ' + fit.iterations + (fit.iterations === 1 ? ' update.' : ' updates.')
+      : 'The run reached its iteration limit.'));
+  return {traces:[pointTrace,centerTrace],side};
+}
+
 function datasetSilhouette(model, squared) {
  if (!squared || model.silhouette === null) return model.silhouette;
  if (!scoreCache.has(model.k)) {
@@ -20,6 +56,11 @@ class Widget{
  constructor(el){this.el=el;this.kind=el.dataset.kind;this.name=el.dataset.source;this.ready=Promise.resolve();this.cursor=0;this.lines=true;let controls='';
  if(this.kind==='frames')controls=select('frame','Frame',[0,1,2,3,4],0)+button('step','Step')+button('play','Play')+button('reset','Reset');
  if(this.kind==='kmeans')controls=select('k','K',[2,3,4],3)+select('seed','Start',[0,7,19],7)+button('step','Step')+button('play','Play')+button('reset','Reset');
+ if(this.kind==='cluster-count') {
+  controls=range('k','Number of clusters K',1,countPoints.length,1,3)+button('fit','Run K-means')+
+    button('one','One cluster')+button('each','One per point');
+  this.fitCount(3);
+ }
  if(this.kind==='selection')controls=select('k','K',[1,2,3,4,5,6,7,8,9,10],3)+select('view','View',['Partition','Distortion','Silhouette'],'Partition');
  if(this.kind==='silhouette')controls=select('k','K',[2,3,4,5,6,7,8,9,10],3)+select('point','Point',Models.points.map((_,i)=>i+1),1);
  if(modernDeck&&['selection','silhouette'].includes(this.kind)) {
@@ -31,7 +72,15 @@ class Widget{
  if(this.kind==='panel')controls=select('panel','Transform',['Original','Min–max','Standardized','Whitened'],'Original');
  controls+=`<span class="end">${button('zoom','Zoom')}${button('pan','Pan')}${button('view','Reset view')}</span>`;
  const original=['source','frames','panel'].includes(this.kind);el.innerHTML=`<div class="rg-toolbar">${controls}</div><div class="rg-main"><div class="rg-graphic"><div class="rg-plot" role="img" aria-label="${el.closest('section').querySelector('h2').textContent}"></div></div><div class="rg-side" aria-live="polite"></div></div><div class="rg-bottom"><span>${original?'Dataset view':'Interactive experiment'}</span><span>Hover to inspect · drag to zoom</span></div>`;this.plot=el.querySelector('.rg-plot');this.side=el.querySelector('.rg-side');
- el.querySelectorAll('[data-setting]').forEach(s=>s.addEventListener(s.type==='range'?'input':'change',()=>{this.pause();if(['k','seed'].includes(s.dataset.setting))this.cursor=0;if(s.dataset.setting==='angle'||s.dataset.setting==='data')this.exact=null;this.render();}));el.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>this.action(b.dataset.action)));this.render();
+ el.querySelectorAll('[data-setting]').forEach(s=>s.addEventListener(s.type==='range'?'input':'change',()=>{this.pause();if(['k','seed'].includes(s.dataset.setting))this.cursor=0;if(s.dataset.setting==='angle'||s.dataset.setting==='data')this.exact=null;
+ if(this.kind==='cluster-count'){
+  this.el.querySelector('[data-output="k"]').textContent=s.value;
+  return;
+ }
+ this.render();}));el.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>this.action(b.dataset.action)));this.render();
+ }
+ fitCount(k) {
+  this.countModel = {k, fit: E.fitClusterCount(countPoints, k)};
  }
  setting(k){return this.el.querySelector(`[data-setting="${k}"]`);}value(k){return this.setting(k).value;}num(k){return +this.value(k);}
  pause(){clearInterval(this.timer);this.timer=null;const b=this.el.querySelector('[data-action="play"]');if(b)b.textContent='Play';}
@@ -39,6 +88,11 @@ class Widget{
  atEnd(){return this.kind==='kmeans'?this.cursor===this.trace.length-1:this.kind==='frames'?this.num('frame')===4:this.num('iteration')===40;}
  reset(){this.cursor=0;for(const key of ['frame','iteration'])if(this.setting(key))this.setting(key).value=0;}
  action(a){if(a==='view'){this.ready=this.ready.then(()=>{const d=clone(this.plot.data);Plotly.purge(this.plot);return Plotly.newPlot(this.plot,d,clone(this.baseLayout),this.config);});return;}if(a==='zoom'||a==='pan'){this.ready=this.ready.then(()=>Plotly.relayout(this.plot,{dragmode:a}));return;}
+ if(this.kind==='cluster-count' && ['fit','one','each'].includes(a)){
+  const k = a==='one' ? 1 : a==='each' ? countPoints.length : this.num('k');
+  this.setting('k').value = k;
+  this.fitCount(k);
+ }
  if(a==='reset'){this.pause();this.reset();}if(a==='step'){this.pause();this.advance();}
  if(a==='play'){if(this.timer){this.pause();return;}if(this.atEnd())this.reset();this.el.querySelector('[data-action="play"]').textContent='Pause';this.timer=setInterval(()=>{if(this.atEnd()){this.pause();return;}this.advance();this.render();},750);}
  if(a==='best'){const p=Models.pca[this.value('data')==='Rotated'?'gaussian_points_rot30':'gaussian_points'];this.exact=Math.atan2(p.components[0][1],p.components[0][0]);this.setting('angle').value=this.exact*180/Math.PI;}
@@ -55,6 +109,12 @@ class Widget{
   else if(this.kind==='source'){const n=d.reduce((s,t)=>s+(t.x?.length||0),0);side=metric('Observations',n)+box('Explore the data','<p>Hover for coordinates. Use Pan or drag a rectangle to zoom.</p>')+box('Representation',small(this.name==='two_gaussian_blobs'?'Source colors identify the two generating groups for illustration. Equal axis units reveal the difference in feature scales.':'Original observations, displayed with equal axis units. Reset view restores the complete dataset.'));}
  }
  if(this.kind==='kmeans'){this.trace=Models.kmeans[`${this.num('k')}-${this.num('seed')}`];const s=this.trace[this.cursor];this.result=s;d=[scatter(Models.points,s.labels),centers(s.centers)];side=metric('Distortion J',fmt(s.inertia,2))+box('Current operation',`<p>${s.phase}</p>`)+box('Progress',`<p>Iteration ${s.iteration} · state ${this.cursor+1}/${this.trace.length}</p>`)+box('Stopping',small(this.atEnd()?'Assignments are stable after a mean update. This is a local endpoint.':'Assignment and mean updates appear separately. Colors refer to cluster indices.'));}
+ if(this.kind==='cluster-count'){
+  this.result=this.countModel.fit;
+  const view=countView(this.countModel,l);
+  d=view.traces;
+  side=view.side;
+ }
  if(this.kind==='selection'||this.kind==='silhouette'){const s=Models.selection[this.num('k')-1],squared=modernDeck&&this.value('distance')===squaredLabel,score=datasetSilhouette(s,squared);this.result=s;d=[scatter(Models.points,s.labels),centers(s.centers)];if(this.kind==='selection'){side=metric('Distortion J',fmt(s.inertia,2))+metric('Mean silhouette',score===null?'Not defined':fmt(score))+box('Fitting protocol',small('30 initializations per K; best fitted distortion retained. All models use the same 240 raw points. K=1 has no silhouette.'));if(this.value('view')!=='Partition'){const sil=this.value('view')==='Silhouette',models=Models.selection.filter(m=>!sil||m.k>1);d=[{type:'scatter',mode:'lines+markers',name:sil?'Mean silhouette':'Distortion',x:models.map(m=>m.k),y:models.map(m=>sil?datasetSilhouette(m,squared):m.inertia),line:{color:C[0],width:3},marker:{size:9}}];if(!sil||s.k>1)d.push({type:'scatter',mode:'markers',showlegend:false,x:[s.k],y:[sil?score:s.inertia],marker:{size:16,color:C[2]}});delete l.yaxis.scaleanchor;l.xaxis.title.text='Number of clusters K';l.yaxis.title.text=sil?'Mean silhouette':'Distortion';}}
   else {const i=this.num('point')-1,r=E.silhouette(Models.points,s.labels,i,squared);this.result=r;d.push(selected(Models.points,i));side=metric('Point silhouette',fmt(r.s))+box('Average distances',`<p>a(i) = ${fmt(r.a)}<br>b(i) = ${fmt(r.b)}</p>`)+box('Membership',`<p>Own group: ${s.labels[i]+1}<br>Nearest other: ${r.neighbor+1}</p>`)+box('Distance convention',small((squared?'Squared':'Ordinary')+' Euclidean dissimilarity. The own-group average excludes the selected point.'));}}
  if(this.kind==='gmm'){const s=Models.gmm[this.num('iteration')],i=this.num('point')-1,r=E.responsibility(s,Models.points[i]);this.result={model:s,responsibilities:r};const labels=s.responsibilities.map(r=>r.indexOf(Math.max(...r)));d=[scatter(Models.points,labels),...s.means.map((m,k)=>ellipse(m,s.covariances[k],k)),selected(Models.points,i)];side=metric('Log likelihood',fmt(s.logLikelihood,2))+box('Selected point probabilities',r.map((v,k)=>`<div class="prob-row"><span style="color:${C[k]}">Component ${k+1}</span><strong>${pct(v)}</strong></div>`).join(''))+box('Mixture weights',`<p>${s.weights.map(v=>pct(v)).join(' · ')}</p>`)+box('Read the contours',small('Ellipses have Mahalanobis radius 1. Point color is the most probable component. A tiny diagonal covariance regularizer is used.'));}

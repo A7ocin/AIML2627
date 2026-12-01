@@ -26,6 +26,41 @@ QUESTION_PARTS = [
     ("L07-C08", "L07-O02"),
     ("L07-C09", "L07-C10"),
 ]
+FORMULA_BUILDS = {
+    "objective": ("rows", ("Choose centroids and assignments",
+                            "Expand the distortion", "Require one assignment per observation")),
+    "assign": ("rows", ("Optimize the assignments", "Expand the distortion",
+                         "Require one assignment per observation")),
+    "update": ("rows", ("Optimize the centroids",
+                         "Expand the distortion with assignments fixed",
+                         "Each new center is the mean of all points in its cluster")),
+    "mean-derivative": ("implications", ("Differentiate with respect to the centroid",
+                                         "Set the derivative to zero",
+                                         "Collect the centroid terms", "Isolate the centroid")),
+    "silhouette": ("equalities", ("Define the within-cluster average", "Expand the average")),
+    "silhouette-other": ("equalities", ("Choose the nearest alternative cluster",
+                                         "Expand each cluster’s average")),
+    "silhouette-reading": ("clauses", ("Compute the point’s score", "Read the range")),
+    "silhouette-coefficient": ("clauses", ("Average the scores for one K",
+                                           "Find the highest average")),
+}
+POSTERIOR_NOTATION = (
+    ("Cluster indices",
+     "$k$ is the cluster we are asking about. Keep it fixed in the numerator.",
+     "$y$ runs over all $K$ clusters in the denominator, including $k$."),
+    ("Point and membership",
+     "$X$ is the random feature vector, $x$ is the observed vector, and $Y$ is the hidden cluster label.",
+     r"$p_{Y\mid X}(k\mid x)$ is the probability that $x$ belongs to cluster $k$.",
+     "$c$ is the hard label. Argmax picks the cluster with the largest posterior."),
+    ("Gaussian contributions",
+     r"$\pi_k$, $\mu_k$, and $\Sigma_k$ are cluster $k$’s prior, mean, and covariance matrix. Use the same meanings for subscript $y$.",
+     r"$\mathcal N$ gives the Gaussian density at $x$. The denominator adds the weighted densities to give the evidence $p_X(x)$."),
+)
+INTERACTIVE_VISUALS = {
+    "silhouette-worked": ("Average the squared distances to the other points in its cluster",
+                          "Find the closest alternative cluster",
+                          "Combine both averages into one score"),
+}
 SWEEP_SLIDERS = {
     "mean", "assignment", "merge-count", "cut", "projection", "minmax",
     "outlier", "standardize", "small-eigenvalue",
@@ -121,6 +156,32 @@ def equation(value):
     return f'<div class="lesson-formula">{math(value, "block")}</div>' if value else ""
 
 
+def posterior_notation():
+    columns = "".join(
+        f'<div><h3>{escape(title)}</h3>' + "".join(f'<p>{prose(line)}</p>' for line in lines) + "</div>"
+        for title, *lines in POSTERIOR_NOTATION
+    )
+    return f'<div class="lesson-note posterior-notation" role="group" aria-label="Notation">{columns}</div>'
+
+
+def staged_equation(value, mode, labels):
+    return staged_markup(math(value, "block"), mode, labels, "lesson-formula")
+
+
+def staged_markup(markup, mode, labels, classes):
+    labels = escape(dumps(labels, ensure_ascii=False), quote=True)
+    return (
+        f'<div class="{classes} formula-build" data-formula-build="{mode}" data-formula-labels="{labels}">'
+        '<div class="formula-toolbar" hidden>'
+        '<div class="formula-status" role="status">'
+        '<span data-formula-count></span><span data-formula-label></span></div>'
+        '<div class="formula-actions">'
+        '<button type="button" data-formula-prev>Back</button>'
+        '<button type="button" data-formula-next>Reveal next step</button></div></div>'
+        f'{markup}</div>'
+    )
+
+
 def render_lead(lead):
     if lead.startswith("1. "):
         steps = re.split(r"(?:^| )\d+\. ", lead)[1:]
@@ -142,11 +203,47 @@ def parse(raw):
     return slides
 
 
+def walkthrough_markup(key, handout):
+    steps = EXAMPLES_MODULE.WALKTHROUGHS[key]
+    if handout:
+        return '<ol class="handout-walkthrough">' + "".join(
+            f'<li><strong>{escape(label)}</strong>{equation(formula)}<p>{prose(detail)}</p></li>'
+            for label, formula, detail in steps
+        ) + "</ol>"
+
+    choices = []
+    panels = []
+    for index, (label, formula, detail) in enumerate(steps):
+        title = f"{index + 1}. {label}"
+        choices.append(f'<option value="{index}">{escape(title)}</option>')
+        previous = (f'<div class="walkthrough-previous"><span>Previous step</span>{equation(steps[index-1][1])}</div>'
+                    if index else '')
+        panels.append(
+            f'<div class="walkthrough-stage" data-view{" hidden" if index else ""}>'
+            f'<div class="walkthrough-equation"><h3>{escape(label)}</h3>{previous}{equation(formula)}</div>'
+            f'<p class="walkthrough-explanation">{prose(detail)}</p></div>'
+        )
+    choices_markup = "".join(choices)
+    return (
+        f'<div class="lesson-example training-walkthrough" data-example="{key}">'
+        f'<div class="example-toolbar"><label>Derivation step <select data-choice>{choices_markup}</select></label>'
+        '<button type="button" data-prev disabled>Back</button><button type="button" data-next>Next step</button></div>'
+        f'<div class="walkthrough-stages" aria-live="polite">{"".join(panels)}</div></div>'
+    )
+
+
 def example_markup(key, handout=False):
+    if key in EXAMPLES_MODULE.GMM_PRESETS:
+        return EXAMPLES_MODULE.mixture_demo(key)
+    if key in EXAMPLES_MODULE.WALKTHROUGHS:
+        return walkthrough_markup(key, handout)
+
     if key == "variance-proof":
         label = "Derivation step"
         views = [(name, name, detail, equation(formula))
                  for name, formula, detail in EXAMPLES_MODULE.PROOF]
+    elif key == "assignment":
+        label, views = EXAMPLES_MODULE.assignment_example(equation)
     else:
         label, views = EXAMPLES[key]
     slider = key in SWEEP_SLIDERS
@@ -157,19 +254,20 @@ def example_markup(key, handout=False):
         choices = "".join(f'<option value="{i}">{escape(item[0])}</option>' for i, item in enumerate(views))
         control = f'<select data-choice>{choices}</select>'
     panels = []
-    for index, (_, heading, detail, visual) in enumerate(views):
+    for index, (_, heading, detail, visual, *calculation) in enumerate(views):
         if key == "variance-proof":
             heading = f"{index + 1}. {heading}"
         panels.append(
             f'<div class="example-panel{" with-visual" if visual else ""}{" proof-panel" if key == "variance-proof" else ""}"'
             f' data-view data-value="{escape(views[index][0], quote=True)}"{" hidden" if index else ""}>'
-            f'<div class="example-copy"><h3>{escape(heading)}</h3><p>{escape(detail)}</p></div>{visual}</div>'
+            f'<div class="example-copy"><h3>{escape(heading)}</h3><p>{escape(detail)}</p>'
+            f'{"".join(calculation)}</div>{visual}</div>'
         )
     print_steps = ""
-    if handout and key == "variance-proof":
+    if handout and key in {"variance-proof", "em-rounds"}:
         print_steps = '<ol class="print-proof">' + "".join(
-            f'<li><strong>{escape(name)}</strong>{visual}<p>{escape(detail)}</p></li>'
-            for name, _, detail, visual in views
+            f'<li><strong>{escape(name)}</strong>{visual}<p>{escape(detail)}</p>{"".join(calculation)}</li>'
+            for name, _, detail, visual, *calculation in views
         ) + "</ol>"
     return (f'<div class="lesson-example" data-example="{key}" data-no-slide-wheel>'
             f'<div class="example-toolbar"><label>{escape(label)} {control}</label>'
@@ -256,21 +354,23 @@ def render_deck(part, title_text, intro, topics, slides):
     styles += [f"{SHARED}/css/{name}.css" for name in
                ["theme-base", "search", "regression", "classification", "classification2", "clustering"]]
     styles += ["../wooclap/slides-wooclap.css?v=1", "../course-parts.css?v=9",
-               f"{SHARED}/css/lectures.css"]
+               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=5"}.get(part, "")]
     lecture = part + 15
     label = f"AIML · Lecture {lecture} · Clustering · Part {part}"
     topics_html = "".join(f'<div><strong>{escape(t)}</strong></div>' for t in topics)
-    cover = (f'<section class="part-cover clustering-cover" id="part-cover" data-slide="part-cover">'
-             '<div class="part-shell">'
+    topic_class = "part-topics part-topics-four" if len(topics) == 4 else "part-topics"
+    cover = ('<section class="part-cover" id="part-cover" data-slide="part-cover">'
              f'<span class="kicker">Artificial Intelligence and Machine Learning · Lecture {lecture} of 20</span>'
+             '<div class="part-shell">'
              f'<p class="part-label">{title(part)}</p>'
              f'<h1>{escape(title_text)}</h1><p class="part-intro">{escape(intro)}</p>'
-             f'<div class="part-topics">{topics_html}</div></div></section>')
+             f'<div class="{topic_class}">{topics_html}</div></div></section>')
     out = [header(f"{title(part)} · Lecture {lecture} · AIML", styles),
            f'<body data-lecture-label="{label}" data-clustering-deck><a class="course-home-button" href="../index.html">⌂ Course home</a>',
            migration(part), '<div class="reveal"><div class="slides">', cover]
     roadmap = '<ol class="lesson-list">' + ''.join(f'<li>{escape(t)}</li>' for t in TAKEAWAYS[part-1]) + '</ol>'
-    out.append(section("part-roadmap", title(part), "What we will learn", roadmap, "clustering-slide"))
+    if part not in {1, 2}:
+        out.append(section("part-roadmap", title(part), "What we will learn", roadmap, "clustering-slide"))
     for slide in slides:
         key, heading, lead, detail, topic, extra = [slide[x] for x in ("key","title","lead","detail","topic","extra")]
         content = render_lead(lead)
@@ -279,15 +379,28 @@ def render_deck(part, title_text, intro, topics, slides):
             classes = "lab-slide clustering-slide"
         elif extra.startswith("%"):
             content += example_markup(extra[1:])
+            if key in {"elbow-rule", "distortion-example", "em-rounds"} or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS:
+                content += f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide example-slide"
-        elif extra:
-            content += equation(extra)
+        elif extra.startswith("!"):
+            visual = extra[1:]
+            markup = EXAMPLES_MODULE.lesson_visual(visual, equation)
+            if visual in INTERACTIVE_VISUALS:
+                markup = staged_markup(markup, "parts", INTERACTIVE_VISUALS[visual], "silhouette-build")
+            content += markup
             content += f'<p class="lesson-note">{prose(detail)}</p>'
+            classes = "clustering-slide concept-slide"
+        elif extra:
+            build = FORMULA_BUILDS.get(key) if part == 1 else None
+            content += staged_equation(extra, *build) if build else equation(extra)
+            content += posterior_notation() if key == "posterior" else f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide theory-slide"
         else:
             content += f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide story-slide"
         out.append(section(key, topic, heading, content, classes, detail))
+        if key == "pca-preview":
+            out.append(section("part-roadmap", title(part), "What we will learn", roadmap, "clustering-slide"))
     if part == 5:
         out.append(section("part-references", "Further reading", "Textbook chapters on clustering and PCA",
                            '<ul class="lesson-list">' + ''.join(f'<li>{item}</li>' for item in READING) + '</ul>',
@@ -299,18 +412,19 @@ def render_deck(part, title_text, intro, topics, slides):
                '<button data-nav="prev" aria-label="Previous slide">←</button>'
                '<button data-nav="overview" aria-label="Slide overview">Overview</button>'
                '<button data-nav="next" aria-label="Next slide">→</button></nav>')
-    out.append(scripts(f"{SHARED}/lib/reveal/reveal.min.js", f"{SHARED}/js/lecture-examples.js",
+    examples_script = f"{SHARED}/js/lecture-examples.js" + {1: "?v=3", 2: "?v=1"}.get(part, "")
+    out.append(scripts(f"{SHARED}/lib/reveal/reveal.min.js", examples_script,
                        f"{SHARED}/lib/plotly.min.js",
-                       *(f"{SHARED}/js/{name}.js" for name in
-                         ("course-data","models","engine","visuals","widgets")),
-                       "../wooclap/slides-data.js?v=4", "../wooclap/slides-wooclap.js?v=1",
+                       *(f"{SHARED}/js/{name}.js" + ("?v=2" if part == 1 and name in {"engine", "widgets"} else "")
+                         for name in ("course-data","models","engine","visuals","widgets")),
+                       "../wooclap/slides-data.js?v=5", "../wooclap/slides-wooclap.js?v=1",
                        "../course-parts.js?v=8", f"{SHARED}/js/deck.js"))
     out.append("</body></html>\n")
     return "\n".join(out)
 
 
 def render_handout(part, title_text, intro, slides):
-    styles = [f"{SHARED}/css/lectures.css"]
+    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=5"}.get(part, "")]
     contents = []
     chapters = []
     previous = None
@@ -336,11 +450,14 @@ def render_handout(part, title_text, intro, slides):
                     f'<a href="index.html#/{key}">Open on its slide</a>{image}</div>')
         elif extra.startswith("%"):
             body = example_markup(extra[1:], handout=True)
+        elif extra.startswith("!"):
+            body = EXAMPLES_MODULE.lesson_visual(extra[1:], equation)
         else:
             body = equation(extra)
+        explanation = posterior_notation() if key == "posterior" else f'<p>{prose(detail)}</p>'
         chapters.append(f'<section class="chapter" id="chapter-{key}" data-source-slide="{key}">'
                         f'<span class="chapter-topic">{escape(topic)}</span><h2>{prose(heading)}</h2>'
-                        f'{render_lead(lead)}{body}<p>{prose(detail)}</p></section>')
+                        f'{render_lead(lead)}{body}{explanation}</section>')
     if part == 5:
         chapters.append('<section class="chapter" id="chapter-part-references"><h2>Further reading</h2><ul>'
                         + "".join(f'<li>{item}</li>' for item in READING) + '</ul></section>')
@@ -363,7 +480,7 @@ def render_handout(part, title_text, intro, slides):
         *chapters, '<section class="chapter"><h2>What to remember</h2><ul>',
         *(f'<li>{escape(t)}</li>' for t in TAKEAWAYS[part-1]),
         '</ul></section>', course_links(part, handout=True), '</main></div>',
-        scripts(f"{SHARED}/js/lecture-examples.js"), '</body></html>\n',
+        scripts(f"{SHARED}/js/lecture-examples.js" + ("?v=1" if part == 2 else "")), '</body></html>\n',
     ])
 
 
@@ -378,9 +495,11 @@ def records():
         result.append(dict(number=part+15, pack=path, source="07_Clustering", half=part, part=part,
                            title=title(part), subtitle=subtitle, topics=topics, intro=intro,
                            takeaways=TAKEAWAYS[part-1], source_slides=[s['key'] for s in slides], recap=[],
-                           questions=list(QUESTION_PARTS[part-1]), slides=len(slides)+4+(part==5),
+                           questions=list(QUESTION_PARTS[part-1]), slides=len(slides)+3+(part!=2)+(part==5),
                            chapters=len(slides)+1+(part==5),
-                           labs=sum(s["extra"].startswith(("@", "%")) for s in slides)))
+                           labs=sum(s["extra"].startswith(("@", "%"))
+                                    or (s["extra"].startswith("!") and s["extra"][1:] in INTERACTIVE_VISUALS)
+                                    for s in slides)))
     return result
 
 

@@ -1656,286 +1656,286 @@ The linear SVM has the higher validation accuracy. Make the model choice using v
 
 ## 16 · Clustering and principal components · Part 1
 
-4 core + 1 optional. Core budget: approximately 5.5 minutes.
+4 core + 1 optional. Core budget: approximately 6.58333 minutes.
 
 [Core import](imports/15_Clustering_Part_1.xlsx) · [Optional import](imports/optional/15_Clustering_Part_1_optional.xlsx)
 
-### L07-C01 · Core · Opening / everyday intuition
+### L07-C01 · Core · Choose features for a clustering goal
 
 **Placement:** [Before “Could we group apples and pears without labels?”](../15_Clustering_Part_1/index.html#/unlabeled) · [Handout](../15_Clustering_Part_1/handout.html#chapter-unlabeled)  
-**Time:** 90 seconds, including debrief.
+**Time:** 95 seconds, including debrief.
 
-You have a folder of unlabeled photos and want to group similar ones. Which information is missing compared with supervised classification?
+A repair shop wants to group unlabeled service calls so each group can share a troubleshooting guide. One grouping uses customer location and call time. Another uses error codes and reported symptoms. Which is the better starting point, and why?
 
-- **A.** The photos themselves.
-- **B.** Every possible similarity between photos.
-- **C.** The correct category label for each training photo.
-- **D.** The ability to store photos on a computer.
+- **A.** Use location and time: groups of similar calls should contain about the same number of records.
+- **B.** Use whichever grouping has more groups: finer detail always makes better guides.
+- **C.** Use errors and symptoms: calls with similar technical problems are more likely to need the same checks.
+- **D.** Use all four equally: adding features always makes clusters more useful.
 
-**Answer:** C. The correct category label for each training photo.
+**Answer:** C. Use errors and symptoms: calls with similar technical problems are more likely to need the same checks.
 
-Clustering starts without supplied target categories and proposes groups from the available features.
+The useful features depend on the goal. Error codes and symptoms are more directly related to troubleshooting. Location and time could instead be useful for planning staff shifts.
 
-**Misconception:** Assuming clusters arrive with known correct category labels.
+**Misconception:** There is one natural grouping, or adding features always improves clustering.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Ask which features students would choose if the goal changed to scheduling technicians.
 
-### L07-C02 · Core · Prediction / intuition
+### L07-C02 · Core · Trace one K-means iteration
 
 **Placement:** [Before “Inspect assignment and movement separately”](../15_Clustering_Part_1/index.html#/kmeans-lab) · [Handout](../15_Clustering_Part_1/handout.html#chapter-kmeans-lab)  
-**Time:** 60 seconds, including debrief.
+**Time:** 100 seconds, including debrief.
 
-Three points lie at positions 0, 2 and 4 on a line. Where is their average position?
+Four observations on a line have values 0, 2, 4 and 9. K-means starts with centers at 0 and 6. Assign each observation to its nearest center, then update both centers. What are the two new centers, from left to right?
 
-- **A.** 2.
-- **B.** 0.
-- **C.** 4.
-- **D.** 6.
+- **A.** 1 and 6.5
+- **B.** 0 and 6
+- **C.** 2 and 6.5
+- **D.** 2.5 and 9
 
-**Answer:** A. 2.
+**Answer:** A. 1 and 6.5
 
-Their average is (0+2+4)/3=2. K-means uses this average as the center of an assigned group.
+The midpoint of the starting centers is 3. Assign 0 and 2 to the left, and 4 and 9 to the right. Their means are (0 + 2)/2 = 1 and (4 + 9)/2 = 6.5.
 
-**Misconception:** Confusing the sum or an extreme observation with the average.
+**Misconception:** Skipping the center update, choosing an observed point as the center, or assigning a point to the wrong side.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Have students list both groups before they compute their means. Ask why 6.5 is valid even though it is not an observed value.
 
-### L07-C03 · Core · Prediction / intuition
+### L07-C03 · Core · Choose K from diminishing returns
 
 **Placement:** [Before “Why does distortion keep falling with K ?”](../15_Clustering_Part_1/index.html#/choose-k) · [Handout](../15_Clustering_Part_1/handout.html#chapter-choose-k)  
-**Time:** 90 seconds, including debrief.
+**Time:** 95 seconds, including debrief.
 
-You group 20 photos. If you put each photo in its own group, have you necessarily found a useful summary?
+For K = 2, 3, 4 and 5, the best squared-distance totals you found are 120, 61, 54 and 50. You want a compact summary and plan to stop adding clusters once the improvements become small. Which choice best follows that rule?
 
-- **A.** Yes. More groups always make a better summary.
-- **B.** No. Twenty separate groups may tell us little about shared patterns.
-- **C.** Yes. One-photo groups prove there are exactly 20 natural categories.
-- **D.** No. A group is never allowed to contain only one photo.
+- **A.** K = 2, because a compact summary always uses the smallest K tried.
+- **B.** K = 3, because the drop is 59 up to K = 3, then only 7 and 4.
+- **C.** K = 4, because the next improvement of 4 is the smallest observed drop.
+- **D.** K = 5, because it has the smallest squared-distance total.
 
-**Answer:** B. No. Twenty separate groups may tell us little about shared patterns.
+**Answer:** B. K = 3, because the drop is 59 up to K = 3, then only 7 and 4.
 
-Very small groups can fit the data closely without giving a useful summary. This motivates choosing the number of groups carefully.
+The large gain is from 2 to 3 clusters. The next two gains are much smaller, so K = 3 is a reasonable choice for this goal. The squared-distance total by itself tends to favor larger K.
 
-**Misconception:** Equating a tighter training fit with a more meaningful grouping.
+**Misconception:** Selecting the lowest distortion automatically, or confusing the elbow with the location of the smallest drop.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Ask students to compute the three drops and name one reason an application might still choose a different K.
 
-### L07-C04 · Core · Prediction / intuition
+### L07-C04 · Core · Compute and interpret a silhouette
 
 **Placement:** [Before “Inspect one observation at a time”](../15_Clustering_Part_1/index.html#/silhouette-lab) · [Handout](../15_Clustering_Part_1/handout.html#chapter-silhouette-lab)  
-**Time:** 90 seconds, including debrief.
+**Time:** 105 seconds, including debrief.
 
-A point is close to others in its own group and far from other groups. Does it appear well placed?
+For a point, the average distance to the rest of its own cluster is 6. Its average distance to the nearest alternative cluster is 4. What is its silhouette score, and what does the sign tell you?
 
-- **A.** No. A good grouping requires it to be far from its own group.
-- **B.** No. Every point must be equally close to all groups.
-- **C.** We can conclude its group is certainly a real-world category.
-- **D.** Yes. Its own group seems a better geometric match.
+- **A.** +1/3. Its own cluster is closer on average.
+- **B.** −1/2. The alternative cluster is closer on average.
+- **C.** −1/3. Its own cluster is closer on average.
+- **D.** −1/3. The alternative cluster is closer on average.
 
-**Answer:** D. Yes. Its own group seems a better geometric match.
+**Answer:** D. −1/3. The alternative cluster is closer on average.
 
-This is the intuition behind a high silhouette score. A good geometric fit is not proof of a real-world category.
+The score is (4 − 6)/max(6, 4) = −1/3. The negative numerator means the point is closer on average to the alternative cluster.
 
-**Misconception:** Confusing geometric separation with certain semantic meaning.
+**Misconception:** Reversing the subtraction, dividing by the smaller distance, or misreading the negative sign.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Ask students to say which distance belongs in the denominator and what a score of zero would mean.
 
-### L07-O01 · Optional · Optional / basic extension
+### L07-O01 · Optional · Connect a centroid update to the objective
 
 **Placement:** [After “Step 2 fixes the assignments”](../15_Clustering_Part_1/index.html#/update) · [Handout](../15_Clustering_Part_1/handout.html#chapter-update)  
-**Time:** 90 seconds, including debrief.
+**Time:** 105 seconds, including debrief.
 
-What does a K-means centroid represent?
+A K-means cluster currently contains points 1, 2 and 6 on a line. Its old center is 2. Hold the assignments fixed and update the center. What is the new center, and how does this cluster's sum of squared distances change?
 
-- **A.** Always the very first point in the file.
-- **B.** The number of labels supplied by a teacher.
-- **C.** A point that must be outside every cluster.
-- **D.** The average location of the points assigned to a nonempty cluster.
+- **A.** Center 2. The sum stays at 17.
+- **B.** Center 3. The sum rises from 14 to 17.
+- **C.** Center 3. The sum falls from 5 to 4.
+- **D.** Center 3. The sum falls from 17 to 14.
 
-**Answer:** D. The average location of the points assigned to a nonempty cluster.
+**Answer:** D. Center 3. The sum falls from 17 to 14.
 
-A centroid summarizes an assigned group by its mean position. It need not coincide with an observed point.
+The updated center is the mean, (1 + 2 + 6)/3 = 3. The old squared distances sum to 1 + 0 + 16 = 17. The new ones sum to 4 + 1 + 9 = 14.
 
-**Misconception:** Thinking a centroid must be one of the original data points.
+**Misconception:** Using the median or ordinary distances when the K-means objective uses squared distances.
 
-**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
+**Facilitation:** Ask which answer would apply if the objective were the sum of absolute distances instead.
 
 ## 17 · Clustering and principal components · Part 2
 
-2 core + 0 optional. Core budget: approximately 3 minutes.
+2 core + 0 optional. Core budget: approximately 3.5 minutes.
 
 [Core import](imports/16_Clustering_Part_2.xlsx) · [Optional import](imports/optional/16_Clustering_Part_2_optional.xlsx)
 
-### L07-C05 · Core · Prediction / intuition
+### L07-C05 · Core · Compare mixture responsibilities
 
 **Placement:** [Before “Watch a Gaussian mixture fit the same cloud”](../16_Clustering_Part_2/index.html#/gmm-lab) · [Handout](../16_Clustering_Part_2/handout.html#chapter-gmm-lab)  
-**Time:** 90 seconds, including debrief.
+**Time:** 110 seconds, including debrief.
 
-A point sits between two overlapping groups. What could a soft assignment say?
+A Gaussian mixture has two components, A and B. Their mixture weights are 0.75 and 0.25. At the observed point, their densities are 0.20 and 0.40, respectively. What are the probabilities that the point belongs to A and B, given its location?
 
-- **A.** The point has some membership probability in each group.
-- **B.** The point must belong to neither group because groups overlap.
-- **C.** Every point must have exactly the same membership probabilities.
-- **D.** The groups must immediately be given known ground-truth labels.
+- **A.** A: 0.60, B: 0.40
+- **B.** A: 0.33, B: 0.67
+- **C.** A: 0.75, B: 0.25
+- **D.** A: 0.15, B: 0.10
 
-**Answer:** A. The point has some membership probability in each group.
+**Answer:** A. A: 0.60, B: 0.40
 
-Soft assignments represent uncertainty about membership instead of immediately choosing a single group.
+The weighted densities are 0.75 × 0.20 = 0.15 and 0.25 × 0.40 = 0.10. Divide each by 0.25, their sum. A has higher posterior probability even though B has higher density at the point.
 
-**Misconception:** Thinking every grouping method must make a fully certain assignment.
+**Misconception:** Choosing by density alone, using mixture weights alone, or forgetting to normalize the weighted densities.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Ask which component wins on density alone and why the answer changes once the mixture weights are used.
 
-### L07-C06 · Core · Prediction / intuition
+### L07-C06 · Core · Compare two EM runs
 
 **Placement:** [Before “Convergence depends on the starting mixture”](../16_Clustering_Part_2/index.html#/em-limits) · [Handout](../16_Clustering_Part_2/handout.html#chapter-em-limits)  
-**Time:** 90 seconds, including debrief.
+**Time:** 100 seconds, including debrief.
 
-A fitting method stops because its result is no longer changing much. Does this prove it found the best possible result?
+Two EM runs fit the same Gaussian mixture model to the same data. They start from different parameters and both stop after the log-likelihood stabilizes. Run A ends at −128 and Run B at −105. If your criterion is training log-likelihood, what can you conclude?
 
-- **A.** Yes. Stopping always proves a global best solution.
-- **B.** No. A different starting point might lead to a better result.
-- **C.** Yes. Any unchanged result must match the real-world categories.
-- **D.** No. A fitting method is never allowed to stop.
+- **A.** Prefer Run A: −128 has the larger absolute value.
+- **B.** Prefer Run B among these runs. Other starting values could still give a higher log-likelihood.
+- **C.** The runs are tied because both reached the stopping criterion.
+- **D.** Prefer Run B. Agreement with the stopping criterion proves it reached the global maximum.
 
-**Answer:** B. No. A different starting point might lead to a better result.
+**Answer:** B. Prefer Run B among these runs. Other starting values could still give a higher log-likelihood.
 
-Stability is a stopping signal, not a global-optimality proof. Repeated starts can help assess methods such as EM.
+−105 is higher than −128, so Run B fits the training data better by this criterion. The stopping rule detects little improvement from that start. It does not compare the result against every other possible fit.
 
-**Misconception:** Confusing convergence with guaranteed global success.
+**Misconception:** Treating convergence as a global guarantee or ranking negative log-likelihoods by their absolute values.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Ask how additional initializations would help and what they would still leave uncertain.
 
 ## 18 · Clustering and principal components · Part 3
 
-1 core + 1 optional. Core budget: approximately 1.5 minutes.
+1 core + 1 optional. Core budget: approximately 1.91667 minutes.
 
 [Core import](imports/17_Clustering_Part_3.xlsx) · [Optional import](imports/optional/17_Clustering_Part_3_optional.xlsx)
 
-### L07-C07 · Core · Prediction / intuition
+### L07-C07 · Core · Predict how linkage changes the next merge
 
 **Placement:** [Before “Build different trees from the same observations”](../17_Clustering_Part_3/index.html#/hierarchy-lab) · [Handout](../17_Clustering_Part_3/handout.html#chapter-hierarchy-lab)  
-**Time:** 90 seconds, including debrief.
+**Time:** 115 seconds, including debrief.
 
-A grouping method starts with each point alone and repeatedly joins the closest groups. What does it build?
+In agglomerative clustering on a line, 0 and 3 have just merged. The other clusters are the single points 7 and 12. Which pair of clusters merges next under single linkage, and which under complete linkage?
 
-- **A.** A list of known correct class labels.
-- **B.** A hierarchy of groups, from smaller groups to larger ones.
-- **C.** A rule that never changes the number of groups.
-- **D.** A model that must predict a numeric target.
+- **A.** Both merge {0, 3} with {7}.
+- **B.** Single merges {0, 3} with {7}. Complete merges {7} with {12}.
+- **C.** Single merges {7} with {12}. Complete merges {0, 3} with {7}.
+- **D.** Both merge {7} with {12}.
 
-**Answer:** B. A hierarchy of groups, from smaller groups to larger ones.
+**Answer:** B. Single merges {0, 3} with {7}. Complete merges {7} with {12}.
 
-Repeated merges form a hierarchy, commonly drawn as a dendrogram. The distance rule affects which merges happen.
+Between {0, 3} and {7}, the smallest distance is 4 and the largest is 7. Between {7} and {12}, both are 5. Therefore single linkage chooses distance 4 and complete linkage chooses distance 5. The remaining pair, {0, 3} and {12}, is farther under both rules.
 
-**Misconception:** Confusing hierarchical grouping with supervised prediction.
+**Misconception:** Using one representative point or a centroid when linkage uses pairwise distances.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Ask students to write the two cross-cluster distances to 7 before applying either linkage rule.
 
-### L07-O03 · Optional · Optional / basic extension
+### L07-O03 · Optional · Interpret connectedness under single linkage
 
 **Placement:** [After “What can the hierarchy tell us about our data?”](../17_Clustering_Part_3/index.html#/hierarchy-limits) · [Handout](../17_Clustering_Part_3/handout.html#chapter-hierarchy-limits)  
-**Time:** 90 seconds, including debrief.
+**Time:** 105 seconds, including debrief.
 
-In a clustering tree, two observations join together early, at a small merge distance. What does that suggest under the chosen method?
+Use single linkage on four points on a line at 0, 2, 4 and 6. Cut the dendrogram at height 2.1. What groups do you get, and what does that tell you about the distances between points within a group?
 
-- **A.** They have been proved to share a known class label.
-- **B.** They are necessarily the most different observations.
-- **C.** Their row numbers must be consecutive.
-- **D.** The method regards them as relatively similar.
+- **A.** Two groups, {0, 2} and {4, 6}, because each pair is 2 units apart.
+- **B.** Four singletons, because the distance from 0 to 6 exceeds the cut height.
+- **C.** One group, which means every pair is at most 2.1 units apart.
+- **D.** One group. Neighboring points form a chain, even though the endpoints are 6 units apart.
 
-**Answer:** D. The method regards them as relatively similar.
+**Answer:** D. One group. Neighboring points form a chain, even though the endpoints are 6 units apart.
 
-Early low-distance merging suggests similarity according to the features and linkage rule, not a guaranteed real-world label.
+Adjacent pairs are each 2 units apart, so the four points are connected at the cut. In single linkage a chain is enough. The largest within-cluster pairwise distance can exceed the cut height.
 
-**Misconception:** Reading a method-dependent grouping as an unquestionable fact.
+**Misconception:** Interpreting a single-linkage cut as a bound on every within-cluster distance.
 
-**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
+**Facilitation:** Ask students to sketch three short links along the line and compare that with the distance from the first to the last point.
 
 ## 19 · Clustering and principal components · Part 4
 
-1 core + 1 optional. Core budget: approximately 1.5 minutes.
+1 core + 1 optional. Core budget: approximately 1.91667 minutes.
 
 [Core import](imports/18_Clustering_Part_4.xlsx) · [Optional import](imports/optional/18_Clustering_Part_4_optional.xlsx)
 
-### L07-C08 · Core · Prediction / intuition
+### L07-C08 · Core · Compare the variance retained by PCA directions
 
 **Placement:** [Before “Rotate the axis and see which direction wins”](../18_Clustering_Part_4/index.html#/pca-lab) · [Handout](../18_Clustering_Part_4/handout.html#chapter-pca-lab)  
-**Time:** 90 seconds, including debrief.
+**Time:** 115 seconds, including debrief.
 
-A cloud of points is stretched along a diagonal. Which line would usually preserve more of its spread when the points are projected onto it?
+A centered dataset has variance 9 along feature 1, variance 1 along feature 2, and zero covariance. Project onto a unit direction. Which choice is the first principal component, and how much variance does it retain compared with the 45° direction?
 
-- **A.** A line following the cloud’s long direction.
-- **B.** A line across the cloud’s narrow direction.
-- **C.** Any line: the direction never matters.
-- **D.** A line chosen only from the points’ row numbers.
+- **A.** Feature 1: it retains 9, compared with 5 along the diagonal.
+- **B.** The 45° direction: it retains 10 because it combines both feature variances.
+- **C.** Feature 2: it retains 1, which is best because less variation remains.
+- **D.** Feature 1: it retains 9, but the diagonal also retains 9 because covariance is zero.
 
-**Answer:** A. A line following the cloud’s long direction.
+**Answer:** A. Feature 1: it retains 9, compared with 5 along the diagonal.
 
-Projecting along the long direction preserves more variation. PCA formalizes this idea for centered data.
+With zero covariance, the variance along a unit direction is 9 times its squared first coordinate plus 1 times its squared second coordinate. At 45°, both squares are 1/2, giving 5. The maximum of 9 is attained along feature 1.
 
-**Misconception:** Thinking the direction of projection has no effect on retained variation.
+**Misconception:** Adding the variances without accounting for projection weights or trying to minimize the variance retained.
 
-**Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
+**Facilitation:** Give students the 45° direction's two squared coordinates, 1/2 and 1/2, if they need a nudge.
 
-### L07-O02 · Optional · Optional / basic extension
+### L07-O02 · Optional · Separate overall explained variance from individual error
 
 **Placement:** [After “Turn stored scores back into an approximate observation”](../18_Clustering_Part_4/index.html#/reconstruct) · [Handout](../18_Clustering_Part_4/handout.html#chapter-reconstruct)  
-**Time:** 90 seconds, including debrief.
+**Time:** 105 seconds, including debrief.
 
-PCA keeps only a few directions from a dataset with many features. What is a possible tradeoff?
+The PCA eigenvalues are 6, 3 and 1. You keep the first two components. A particular observation has a large score along the discarded third component. What can you say about variance retained overall and reconstruction for that observation?
 
-- **A.** Guaranteed perfect reconstruction using any number of directions.
-- **B.** New correct class labels are automatically created.
-- **C.** Every discarded detail is proved irrelevant to every task.
-- **D.** A simpler representation, with some information lost.
+- **A.** You retain 2/3 of the variance, so its reconstruction must lose 1/3 of its squared length.
+- **B.** You retain 90% of the variance, so its reconstruction must be accurate.
+- **C.** You retain 90% of the variance, and its large third score is preserved in reconstruction.
+- **D.** You retain 90% of the variance overall, but the observation can still have a large reconstruction error.
 
-**Answer:** D. A simpler representation, with some information lost.
+**Answer:** D. You retain 90% of the variance overall, but the observation can still have a large reconstruction error.
 
-Keeping fewer directions can compress the data, but discarded variation may contain information useful for a particular task.
+The retained variance fraction is (6 + 3)/(6 + 3 + 1) = 90%. Reconstruction drops that observation's third score. A small eigenvalue describes low variance across observations, while an individual observation can still have a large score.
 
-**Misconception:** Thinking dimensionality reduction is always lossless.
+**Misconception:** Treating overall explained variance as a reconstruction guarantee for each observation.
 
-**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
+**Facilitation:** Ask students which coordinate in the principal-component system is missing from the reconstructed observation.
 
 ## 20 · Clustering and principal components · Part 5
 
-2 core + 0 optional. Core budget: approximately 3.5 minutes.
+2 core + 0 optional. Core budget: approximately 3.75 minutes.
 
 [Core import](imports/19_Clustering_Part_5.xlsx) · [Optional import](imports/optional/19_Clustering_Part_5_optional.xlsx)
 
-### L07-C09 · Core · Check / core understanding
+### L07-C09 · Core · Predict a nearest-neighbor change after rescaling
 
 **Placement:** [After “Choose which geometry the model will see”](../19_Clustering_Part_5/index.html#/scaling) · [Handout](../19_Clustering_Part_5/handout.html#chapter-scaling)  
-**Time:** 90 seconds, including debrief.
+**Time:** 105 seconds, including debrief.
 
-Why can feature scaling matter before clustering?
+From the query point (0, 0), compare A = (9, 1) and B = (2, 4) using Euclidean distance. Now divide feature 1 by 10 for every point and leave feature 2 unchanged. Which point is nearer before and after the change?
 
-- **A.** Scaling supplies the missing correct class labels.
-- **B.** A feature with much larger numerical values can dominate the distance calculation.
-- **C.** Scaling guarantees that every group has a real-world meaning.
-- **D.** Distances are always unchanged when just one feature is rescaled.
+- **A.** A before, B after.
+- **B.** B before, A after.
+- **C.** A both times.
+- **D.** B both times.
 
-**Answer:** B. A feature with much larger numerical values can dominate the distance calculation.
+**Answer:** B. B before, A after.
 
-Distance-based results depend on the relative scales of features. Choose preprocessing to suit the task rather than applying it blindly.
+Before scaling, the squared distances to A and B are 82 and 20. After scaling, they are 1.81 and 16.04. Shrinking the first feature changes its contribution to distance and reverses the ranking.
 
-**Misconception:** Assuming units cannot influence a distance-based model.
+**Misconception:** Assuming that changing a feature's scale preserves the ordering of distances.
 
-**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
+**Facilitation:** Use squared distances to rank the points. Ask which feature now accounts for most of B's distance.
 
-### L07-C10 · Core · Exit / one takeaway
+### L07-C10 · Core · Design a check for an unsupervised result
 
 **Placement:** [After “Different transformations answer different questions”](../19_Clustering_Part_5/index.html#/summary) · [Handout](../19_Clustering_Part_5/handout.html#chapter-summary)  
 **Time:** 120 seconds, including debrief.
 
-In one sentence, explain one reason why a clustering result should be interpreted rather than automatically accepted as the truth.
+A factory clusters machine readings to help technicians choose inspection routines. With raw features, the groups mostly differ in temperature. After standardization, they mostly differ in vibration. Propose one check that could help decide which grouping is more useful, and state what result would favor one grouping over the other.
 
 
 **Answer:** Suggested rubric (no automatic answer key)
 
-Accept one reason: selected features, scaling, number of groups, distance rule, initialization, or whether groups make sense for the task.
+An example is to use inspection outcomes from a separate period and compare whether machines in the same group tend to need the same inspection or maintenance action. If this agreement is stronger for the standardized groups, favor those groups for this task. Allow other checks with a concrete result tied to the inspection goal.
 
-**Misconception:** Treating computed groups as guaranteed natural categories.
+**Misconception:** Assuming a grouping is useful because its clusters look compact or because standardization is a common default.
 
-**Facilitation:** Accept a short answer in the student’s own words. Use a few responses to identify what needs revisiting; do not grade terminology.
+**Facilitation:** Allow a brief peer discussion. Ask students to identify what they would measure and what outcome would change their choice.

@@ -951,73 +951,73 @@
     "id": "L07-C01",
     "pack": "15_Clustering_Part_1",
     "slide": "unlabeled",
-    "slide_number": 3,
+    "slide_number": 6,
     "slide_title": "Could we group apples and pears without labels?",
     "when": "before",
     "slide_href": "../15_Clustering_Part_1/index.html#/unlabeled",
     "handout_href": "../15_Clustering_Part_1/handout.html#chapter-unlabeled",
     "core": true,
-    "seconds": 90
+    "seconds": 95
   },
   {
     "id": "L07-C02",
     "pack": "15_Clustering_Part_1",
     "slide": "kmeans-lab",
-    "slide_number": 17,
+    "slide_number": 22,
     "slide_title": "Inspect assignment and movement separately",
     "when": "before",
     "slide_href": "../15_Clustering_Part_1/index.html#/kmeans-lab",
     "handout_href": "../15_Clustering_Part_1/handout.html#chapter-kmeans-lab",
     "core": true,
-    "seconds": 60
+    "seconds": 100
   },
   {
     "id": "L07-C03",
     "pack": "15_Clustering_Part_1",
     "slide": "choose-k",
-    "slide_number": 19,
+    "slide_number": 24,
     "slide_title": "Why does distortion keep falling with K ?",
     "when": "before",
     "slide_href": "../15_Clustering_Part_1/index.html#/choose-k",
     "handout_href": "../15_Clustering_Part_1/handout.html#chapter-choose-k",
     "core": true,
-    "seconds": 90
+    "seconds": 95
   },
   {
     "id": "L07-C04",
     "pack": "15_Clustering_Part_1",
     "slide": "silhouette-lab",
-    "slide_number": 24,
+    "slide_number": 32,
     "slide_title": "Inspect one observation at a time",
     "when": "before",
     "slide_href": "../15_Clustering_Part_1/index.html#/silhouette-lab",
     "handout_href": "../15_Clustering_Part_1/handout.html#chapter-silhouette-lab",
     "core": true,
-    "seconds": 90
+    "seconds": 105
   },
   {
     "id": "L07-C05",
     "pack": "16_Clustering_Part_2",
     "slide": "gmm-lab",
-    "slide_number": 22,
+    "slide_number": 23,
     "slide_title": "Watch a Gaussian mixture fit the same cloud",
     "when": "before",
     "slide_href": "../16_Clustering_Part_2/index.html#/gmm-lab",
     "handout_href": "../16_Clustering_Part_2/handout.html#chapter-gmm-lab",
     "core": true,
-    "seconds": 90
+    "seconds": 110
   },
   {
     "id": "L07-C06",
     "pack": "16_Clustering_Part_2",
     "slide": "em-limits",
-    "slide_number": 23,
+    "slide_number": 24,
     "slide_title": "Convergence depends on the starting mixture",
     "when": "before",
     "slide_href": "../16_Clustering_Part_2/index.html#/em-limits",
     "handout_href": "../16_Clustering_Part_2/handout.html#chapter-em-limits",
     "core": true,
-    "seconds": 90
+    "seconds": 100
   },
   {
     "id": "L07-C07",
@@ -1029,7 +1029,7 @@
     "slide_href": "../17_Clustering_Part_3/index.html#/hierarchy-lab",
     "handout_href": "../17_Clustering_Part_3/handout.html#chapter-hierarchy-lab",
     "core": true,
-    "seconds": 90
+    "seconds": 115
   },
   {
     "id": "L07-C08",
@@ -1041,7 +1041,7 @@
     "slide_href": "../18_Clustering_Part_4/index.html#/pca-lab",
     "handout_href": "../18_Clustering_Part_4/handout.html#chapter-pca-lab",
     "core": true,
-    "seconds": 90
+    "seconds": 115
   },
   {
     "id": "L07-C09",
@@ -1053,7 +1053,7 @@
     "slide_href": "../19_Clustering_Part_5/index.html#/scaling",
     "handout_href": "../19_Clustering_Part_5/handout.html#chapter-scaling",
     "core": true,
-    "seconds": 90
+    "seconds": 105
   },
   {
     "id": "L07-C10",
@@ -1071,13 +1071,13 @@
     "id": "L07-O01",
     "pack": "15_Clustering_Part_1",
     "slide": "update",
-    "slide_number": 13,
+    "slide_number": 16,
     "slide_title": "Step 2 fixes the assignments",
     "when": "after",
     "slide_href": "../15_Clustering_Part_1/index.html#/update",
     "handout_href": "../15_Clustering_Part_1/handout.html#chapter-update",
     "core": false,
-    "seconds": 90
+    "seconds": 105
   },
   {
     "id": "L07-O02",
@@ -1089,7 +1089,7 @@
     "slide_href": "../18_Clustering_Part_4/index.html#/reconstruct",
     "handout_href": "../18_Clustering_Part_4/handout.html#chapter-reconstruct",
     "core": false,
-    "seconds": 90
+    "seconds": 105
   },
   {
     "id": "L07-O03",
@@ -1101,6 +1101,6 @@
     "slide_href": "../17_Clustering_Part_3/index.html#/hierarchy-limits",
     "handout_href": "../17_Clustering_Part_3/handout.html#chapter-hierarchy-limits",
     "core": false,
-    "seconds": 90
+    "seconds": 105
   }
 ]

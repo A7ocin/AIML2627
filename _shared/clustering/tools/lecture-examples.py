@@ -4,6 +4,65 @@ from math import cos, exp, hypot, pi, radians, sin, sqrt
 from html import escape
 
 
+MIXTURE_PARAMETERS = r"\boldsymbol\pi,\boldsymbol\mu,\boldsymbol\Sigma"
+MIXTURE_ARGMAX = rf"\operatorname*{{argmax}}_{{{MIXTURE_PARAMETERS}}}"
+MIXTURE_ESTIMATE = r"(\hat{\boldsymbol\pi},\hat{\boldsymbol\mu},\hat{\boldsymbol\Sigma})=" + MIXTURE_ARGMAX
+DATA_LIKELIHOOD = rf"p(\boldsymbol X\mid{MIXTURE_PARAMETERS})"
+ROW_LIKELIHOOD = rf"p(x_i\mid{MIXTURE_PARAMETERS})"
+MIXTURE_LOG_LIKELIHOOD = r"\sum_{i=1}^n\ln\left(\sum_{k=1}^K\pi_k\mathcal N(x_i;\mu_k,\Sigma_k)\right)"
+WALKTHROUGHS = {
+    "gmm-log-likelihood": (
+        ("Start with the whole dataset",
+         MIXTURE_ESTIMATE + DATA_LIKELIHOOD,
+         "Treat the observations as fixed. Change the cluster parameters and compare the likelihood assigned to the same data."),
+        ("Take the natural log",
+         MIXTURE_ESTIMATE + rf"\ln\left({DATA_LIKELIHOOD}\right)",
+         "The natural log is strictly increasing, so a candidate with a higher likelihood still scores higher after taking the log. "
+         "The same parameters win. This sets up the next simplification."),
+        ("Write a product over observations",
+         MIXTURE_ESTIMATE + rf"\ln\left(\prod\limits_{{i=1}}^n{ROW_LIKELIHOOD}\right)",
+         "We model the observations as independent draws from the same mixture. For fixed parameters, the joint likelihood is the product of their individual densities."),
+        ("Turn the product into a sum",
+         MIXTURE_ESTIMATE + rf"\sum_{{i=1}}^n\ln\left({ROW_LIKELIHOOD}\right)",
+         "The log of a product is the sum of the logs. Now every observation contributes one term. We also avoid having to multiply many tiny density values together."),
+        ("Substitute the density of one row",
+         ROW_LIKELIHOOD + r"=\sum_{k=1}^K\pi_k\mathcal N(x_i;\mu_k,\Sigma_k)",
+         "The cluster of row $i$ is hidden. Add the density contributions from all the clusters that could have generated $x_i$. Each contribution is weighted by its prior."),
+        ("Keep this sum inside the log",
+         MIXTURE_ESTIMATE + MIXTURE_LOG_LIKELIHOOD,
+         "For one row, first add its cluster contributions, then take the log of that total. Repeat for every row and add their log densities."),
+        ("Require valid probabilities",
+         r"\text{subject to }\quad\pi_k\geq 0\quad(k=1,\ldots,K),\qquad\sum_{k=1}^K\pi_k=1",
+         "Maximize the objective subject to these constraints. Each prior is a probability, and the clusters together must account for all the membership before seeing a point."),
+    ),
+    "gmm-lagrange": (
+        ("Measure the gap from 100%",
+         r"\sum_{k=1}^K\pi_k-1=0",
+         "The gap is zero for a valid set of priors. For example, priors of 0.6 and 0.4 satisfy the rule. Two priors of 0.6 exceed the total by 0.2."),
+        ("Put the rule into the objective",
+         r"\mathcal L=" + MIXTURE_LOG_LIKELIHOOD + r"-\lambda\left(\sum_{k=1}^K\pi_k-1\right)",
+         "Multiply the gap by an extra unknown, $\\lambda$, and fold it into the log-likelihood expression. On mixtures that satisfy the rule, the extra term is zero."),
+    ),
+    "gmm-prior-proof": (
+        ("Find each component’s share",
+         r"\hat{\pi}_k=\frac{\sum_{i=1}^n p_{ik}}{n}\geq 0",
+         "Add the posterior memberships for a single cluster and divide by $n$. Every $p_{ik}$ is a probability, so the result is nonnegative."),
+        ("Add the shares across clusters",
+         r"\sum_{k=1}^K\hat\pi_k=\sum_{k=1}^K\frac{\sum_{i=1}^n p_{ik}}{n}"
+         r"=\frac{1}{n}\sum_{k=1}^K\sum_{i=1}^n p_{ik}",
+         "Substitute the update for each prior. The divisor $n$ is the same for all of them, so take it outside both sums."),
+        ("Count by observation instead",
+         r"\frac{1}{n}\sum_{k=1}^K\sum_{i=1}^n p_{ik}"
+         r"=\frac{1}{n}\sum_{i=1}^n\sum_{k=1}^K p_{ik}",
+         "These are the same entries of the membership table. Read it row by row instead of column by column so we can use the fact that each row sums to one."),
+        ("Use one unit of membership per row",
+         r"\frac{1}{n}\sum_{i=1}^n\sum_{k=1}^K p_{ik}=\frac{1}{n}\sum_{i=1}^n1"
+         r"=\frac{1}{n}\cdot n=1",
+         "Add the $n$ row totals of one, then divide by $n$. The new priors therefore add up to one."),
+    ),
+}
+
+
 def fmt(value):
     return f"{round(value, 3):g}".replace("-", "−")
 
@@ -25,34 +84,154 @@ def axis(points, limits):
             f'{labels}</svg>')
 
 
-def density_plot(separation, weight, observation=None):
-    centers = [-separation / 2, separation / 2]
-    weights = [weight, 1 - weight]
+GMM_PRESETS = {
+    "density": (
+        ("Far apart, equal priors", -2, 2, 50),
+        ("Close, equal priors", -.5, .5, 50),
+        ("Far apart, unequal priors", -2, 2, 80),
+        ("Close, unequal priors", -.5, .5, 80),
+    ),
+    "posterior": (
+        ("x = −1, equal priors", -1, 1, 50, -1),
+        ("x = 0, equal priors", -1, 1, 50, 0),
+        ("x = 0, cluster 1 more common", -1, 1, 80, 0),
+        ("x = 1, cluster 1 more common", -1, 1, 80, 1),
+    ),
+}
 
-    def contribution(x, k):
-        return weights[k] * exp(-((x - centers[k]) ** 2) / 2) / sqrt(2 * pi)
 
-    def x_pixel(x):
-        return 55 + (x + 6) / 12 * 620
+def mixture_demo(key):
+    inspect = key == "posterior"
+    presets = GMM_PRESETS[key]
+    options = "".join(
+        f'<option value="{",".join(map(str, values))}">{escape(title)}</option>'
+        for title, *values in presets
+    )
+    parameters = [
+        ("Mean μ₁", "blue", -4, 4, .1),
+        ("Mean μ₂", "orange", -4, 4, .1),
+        ("Prior π₁", "blue", 0, 100, 1),
+    ]
+    if inspect:
+        parameters.append(("Observed point x", "neutral", -6, 6, .1))
+    inputs = "".join(
+        f'<label class="gmm-{color}"><span>{label}</span><output></output>'
+        f'<input type="range" min="{low}" max="{high}" step="{step}" value="{value}" '
+        f'aria-label="{label}" data-gmm-input></label>'
+        for (label, color, low, high, step), value in zip(parameters, presets[0][1:], strict=True)
+    )
+    ticks = "".join(
+        f'<path class="plot-axis" d="M{66+50*(x+6)} 220v5"/>'
+        f'<text class="density-label" x="{66+50*(x+6)}" y="246">{fmt(x)}</text>'
+        for x in (-6, -3, 0, 3, 6)
+    )
+    markers = (
+        '<line class="guide" y1="36" y2="220"/>'
+        + "".join(f'<circle class="dot-{k}" r="5"/>' for k in (0, 1, 2))
+        if inspect else ""
+    )
+    plot = (
+        '<svg class="example-plot density-plot" viewBox="0 0 720 280" role="img" '
+        'aria-label="Two weighted Gaussian curves and their sum">'
+        '<path class="plot-axis" d="M66 36V220H666"/>'
+        '<text class="density-label" x="68" y="26" text-anchor="start">Density</text>'
+        + ticks
+        + '<text class="density-label" x="366" y="273">Feature value x</text>'
+        + "".join(f'<polyline class="curve-{k}"/>' for k in (2, 0, 1))
+        + markers + '</svg>'
+    )
+    legend = (
+        '<ul class="gmm-legend" aria-label="Plot legend">'
+        '<li class="gmm-blue">Cluster 1 weighted density</li>'
+        '<li class="gmm-orange">Cluster 2 weighted density</li>'
+        '<li class="gmm-green">Evidence (sum)</li></ul>'
+    )
+    details = (
+        '<dl class="gmm-calculation">'
+        '<dt class="gmm-green">Evidence at the dashed line</dt><dd data-gmm-result></dd>'
+        '<dt class="gmm-blue">Posterior for cluster 1</dt><dd data-gmm-result></dd>'
+        '<dt class="gmm-orange">Posterior for cluster 2</dt><dd data-gmm-result></dd>'
+        '</dl>'
+        if inspect else ""
+    )
+    return (
+        f'<div class="lesson-example gmm-demo" data-gmm-demo="{key}" data-no-slide-wheel>'
+        f'<div class="example-toolbar gmm-toolbar"><label>Preset <select data-gmm-preset>{options}'
+        '<option value="" disabled>Custom settings</option></select></label>'
+        '<p>Both variances are fixed at 1. <span data-gmm-prior></span></p></div>'
+        f'<div class="gmm-controls">{inputs}</div>'
+        f'<div class="gmm-panel">{details}<figure>{plot}{legend}</figure></div></div>'
+    )
 
-    paths = []
-    for k in range(3):
-        points = []
-        for i in range(121):
-            x = -6 + i / 10
-            y = contribution(x, k) if k < 2 else sum(contribution(x, j) for j in (0, 1))
-            points.append(f"{x_pixel(x):.1f},{220 - 455 * y:.1f}")
-        paths.append(f'<polyline class="curve-{k}" points="{" ".join(points)}"/>')
-    if observation is not None:
-        x = x_pixel(observation)
-        paths.append(f'<line class="guide" x1="{x}" x2="{x}" y1="25" y2="220"/>')
-        for k in (0, 1):
-            y = 220 - 455 * contribution(observation, k)
-            paths.append(f'<circle class="dot-{k}" cx="{x}" cy="{y}" r="5"/>')
-        paths.append(f'<text x="{x}" y="253">x = {fmt(observation)}</text>')
-    return ('<svg class="example-plot" viewBox="0 0 720 265" aria-hidden="true">'
-            '<line class="plot-axis" x1="55" x2="675" y1="220" y2="220"/>'
-            + "".join(paths) + '</svg>')
+
+def em_rounds():
+    observations = (-3, -2, -1, .5, 2, 3)
+    inspected = 3
+    components = [(-1.5, 2.25, .5), (1.5, 2.25, .5)]
+    memberships = None
+
+    def density(x, component):
+        mean, variance, prior = component
+        return prior * exp(-.5 * (x-mean)**2 / variance) / sqrt(2*pi*variance)
+
+    def snapshot(name, detail, phase):
+        def x_position(x):
+            return 72 + (x+5) * 60
+
+        curves = []
+        for k, component in enumerate(components):
+            curve = []
+            for i in range(121):
+                x = -5 + i / 12
+                curve.append(f"{x_position(x):.1f},{157-400*density(x, component):.1f}")
+            curves.append(f'<polyline class="curve-{k}" points="{" ".join(curve)}"/>')
+        samples = []
+        for i, x in enumerate(observations):
+            position = x_position(x)
+            marker = 'em-inspected' if i == inspected else 'em-observation'
+            samples.append(f'<circle class="{marker}" cx="{position:g}" cy="157" r="{7 if i == inspected else 4}"/>')
+        plot = (
+            '<svg class="example-plot em-round-plot" viewBox="0 0 720 202" aria-hidden="true">'
+            '<path class="plot-axis" d="M72 31V157H672"/>'
+            '<text class="em-axis-title" x="75" y="24">Weighted density</text>'
+            + "".join(curves) + "".join(samples)
+            + f'<text x="{x_position(observations[inspected]):g}" y="190">Point at x = 0.5</text></svg>'
+        )
+        if memberships is None:
+            bar = '<p>Run the first E-step to estimate the circled point’s memberships.</p>'
+        else:
+            a, b = memberships[inspected]
+            bar = (
+                f'<div class="em-membership" style="--share:{a:.3%}" aria-hidden="true"><span></span></div>'
+                f'<p>{phase} for the circled point. Blue {a:.1%}, orange {b:.1%}.</p>'
+            )
+        stats = "".join(
+            f'<li><i class="concept-chip chip-{k}"></i><strong>Cluster {k+1}</strong> '
+            f'Mean {fmt(mean)}, variance {fmt(variance)}, prior {prior:.1%}</li>'
+            for k, (mean, variance, prior) in enumerate(components)
+        )
+        return name, name, detail, f'<div class="em-round-visual">{plot}{bar}</div>', f'<ul class="em-round-stats">{stats}</ul>'
+
+    steps = [snapshot("Initialize", "Keep these six data points throughout. Start with two broad Gaussian curves and equal priors.", "Memberships")]
+    for round_number in (1, 2):
+        memberships = []
+        for x in observations:
+            contributions = [density(x, component) for component in components]
+            memberships.append([value / sum(contributions) for value in contributions])
+        steps.append(snapshot(f"E-step {round_number}",
+                              "Keep both Gaussians fixed. Divide each cluster’s weighted density by the sum at each point.",
+                              "New memberships"))
+        updates = []
+        for weights in zip(*memberships, strict=True):
+            total = sum(weights)
+            mean = sum(weight*x for weight, x in zip(weights, observations, strict=True)) / total
+            variance = sum(weight*(x-mean)**2 for weight, x in zip(weights, observations, strict=True)) / total
+            updates.append((mean, variance, total / len(observations)))
+        components = updates
+        steps.append(snapshot(f"M-step {round_number}",
+                              "Keep the E-step memberships fixed. Use all six rows and their weights to update each Gaussian’s mean, variance, and prior.",
+                              "Held memberships"))
+    return "Training stage", steps
 
 
 def tree(height):
@@ -125,31 +304,28 @@ def mean(center):
             axis([(x, str(x), 0, 91) for x in (0, 2, 4)] + [(center, 'Centroid', 1, 57)], (0, 4)))
 
 
-def assignment(x):
-    a, b = (x - 1) ** 2, (x - 5) ** 2
-    return (f'J contribution = {min(a,b)}', f'Distances squared: {a} and {b}. Membership is ({int(a<=b)}, {int(b<a)}).',
-            axis([(1, 'Centroid 1', 0, 90), (5, 'Centroid 2', 0, 90), (x, f'x = {x}', 1, 55)], (0, 6)))
-
-
-def mixture(case):
-    separation, weight = {
-        "Close · equal weights": (1, .5), "Far apart · equal weights": (5, .5),
-        "Far apart · unequal weights": (5, .8), "Close · unequal weights": (1, .8),
-    }[case]
-    return (f'Priors: {fmt(weight)} and {fmt(1-weight)}',
-            'Blue and orange show the weighted component densities. Green is the mixture.',
-            density_plot(separation, weight))
-
-
-def posterior(case):
-    x, w = {"At −1 · equal priors": (-1, .5), "At 0 · equal priors": (0, .5),
-            "At 0 · component 1 more common": (0, .8), "At 1 · component 1 more common": (1, .8)}[case]
-    a = w * exp(-((x + 1)**2) / 2) / sqrt(2*pi)
-    b = (1-w) * exp(-((x - 1)**2) / 2) / sqrt(2*pi)
-    return (f'Membership: {a/(a+b):.1%} and {b/(a+b):.1%}',
-            f'At the dashed line, the blue and orange contributions are {a:.4f} and {b:.4f}. '
-            f'Divide each by their sum, {a+b:.4f}, shown in green.',
-            density_plot(2, w, x))
+def assignment_example(equation):
+    views = []
+    for x in range(7):
+        a, b = (x - 1) ** 2, (x - 5) ** 2
+        first, second = int(a <= b), int(b < a)
+        chosen = 1 if first else 2
+        contribution = first * a + second * b
+        if a == b:
+            detail = "Both squared distances are equal. This example assigns the point to centroid 1 on a tie."
+        else:
+            detail = f"Centroid {chosen} is closer, so its entry in the membership row is 1."
+        calculation = (
+            rf"\begin{{aligned}}\|x_i-\mu_1\|^2&=({x}-1)^2={a}\\"
+            rf"\|x_i-\mu_2\|^2&=({x}-5)^2={b}\\"
+            rf"r_i&=({first},{second})\\"
+            r"J_i&=\sum_{k=1}^2 r_{ik}\|x_i-\mu_k\|^2\\"
+            rf"&={first}\times {a}+{second}\times {b}={contribution}\end{{aligned}}"
+        )
+        plot = axis([(1, "Centroid 1", 0, 90), (5, "Centroid 2", 0, 90),
+                     (x, f"xᵢ = {x}", 1, 55)], (0, 6))
+        views.append((str(x), f"At position {x}, choose cluster {chosen}", detail, plot, equation(calculation)))
+    return "Point position", views
 
 
 def weighted(w):
@@ -198,17 +374,416 @@ PROOF = [
 ]
 
 
+
+def concept_plot(label, body, width=360, height=200):
+    return (f'<svg class="concept-plot" viewBox="0 0 {width} {height}" role="img" '
+            f'aria-label="{escape(label, quote=True)}">{body}</svg>')
+
+
+def concept_point(x, y, color, radius=4.5):
+    return f'<circle class="concept-p{color}" cx="{x:g}" cy="{y:g}" r="{radius:g}"/>'
+
+
+def concept_card(title, description, visual=""):
+    return (f'<article class="concept-card">{visual}<div class="concept-copy">'
+            f'<h3>{escape(title)}</h3><p>{escape(description)}</p></div></article>')
+
+
+def concept_grid(*cards):
+    return f'<div class="concept-grid concept-columns-{len(cards)}">{"".join(cards)}</div>'
+
+
+def total_probability(equation):
+    genres = (("Pop", 60, 50), ("Rock", 40, 25))
+    routes = []
+    counts = []
+    for genre, songs, rate in genres:
+        count = songs * rate // 100
+        counts.append(count)
+        routes.append(
+            f'<article class="probability-route"><h3>{genre}</h3>'
+            f'<p><strong>{songs} of the 100</strong> songs</p>'
+            f'<p>{rate}% of these run under three minutes</p>'
+            f'<div class="probability-bar" aria-hidden="true" style="--short-song-rate:{rate}%"><span></span></div>'
+            f'{equation(rf"{songs}\times{rate / 100:g}={count}")}</article>'
+        )
+    worked = equation(rf"\frac{{{counts[0]}+{counts[1]}}}{{100}}=\frac{{{sum(counts)}}}{{100}}={sum(counts)}\%")
+    general = equation(r"\mathbb P(E)=\sum_{k=1}^K\mathbb P(E\mid Y=k)\,\mathbb P(Y=k)")
+    return (
+        '<div class="total-probability">'
+        '<p class="probability-question">Pick a song at random from a 100-song playlist. Each is labeled pop or rock. '
+        'What’s the chance it runs under three minutes?</p>'
+        + concept_grid(*routes)
+        + f'<div class="probability-result"><div><p>Add the short songs from both genres</p>{worked}</div>'
+        f'<div><p>In general, weight each group’s rate by its share</p>{general}'
+        '<p><var>E</var> means the song is under three minutes. <var>Y</var> is its genre.</p></div></div></div>'
+    )
+
+
+def training_loop():
+    return (
+        '<div class="training-loop">'
+        '<ol aria-label="Two steps in a training round">'
+        '<li><h3>Estimate the posteriors</h3><p>Start with a mixture. Its means, covariances, and priors tell us how likely each cluster is for each row.</p></li>'
+        '<li><h3>Update the mixture</h3><p>Use the posteriors as weights. They tell us how much each row contributes to each cluster’s new parameters.</p></li>'
+        '</ol><p class="training-return"><span aria-hidden="true">↶</span> Feed the updated mixture back into the next round.</p></div>'
+    )
+
+
+def hard_membership():
+    return concept_plot(
+        "The selected point is nearer centroid 1, so it is assigned to cluster 1.",
+        '<rect x="35" y="30" width="415" height="130" rx="10" fill="#88b7ff" fill-opacity=".1"/>'
+        '<rect x="450" y="30" width="415" height="130" rx="10" fill="#ffad76" fill-opacity=".1"/>'
+        '<path class="concept-axis" d="M35 127H865"/>'
+        '<path class="concept-dash" d="M450 30V160"/>'
+        '<text class="concept-hint" x="450" y="23" text-anchor="middle">Halfway between the centroids</text>'
+        '<path class="concept-line concept-stroke-0" d="M200 107H385"/>'
+        '<path class="concept-line concept-stroke-1" d="M385 107H700"/>'
+        '<text class="concept-hint" x="292" y="94" text-anchor="middle">Shorter distance</text>'
+        '<text class="concept-hint" x="542" y="94" text-anchor="middle">Longer distance</text>'
+        '<path class="concept-cross concept-stroke-0" d="M193 120l14 14m0 -14l-14 14"/>'
+        '<path class="concept-cross concept-stroke-1" d="M693 120l14 14m0 -14l-14 14"/>'
+        '<circle class="concept-p0" stroke="#f1f7ff" stroke-width="2" cx="385" cy="127" r="8"/>'
+        '<text class="concept-hint" x="200" y="185" text-anchor="middle">Centroid 1</text>'
+        '<text class="concept-hint" x="385" y="185" text-anchor="middle">Selected point</text>'
+        '<text class="concept-hint" x="700" y="185" text-anchor="middle">Centroid 2</text>',
+        900, 204,
+    )
+
+
+def variance_covariance():
+    variance_paths = []
+    for color, spread in ((0, .65), (2, 1.3)):
+        points = []
+        for i in range(101):
+            x = (i - 50) / 12.5
+            density = exp(-.5 * (x / spread)**2) / (spread * sqrt(2 * pi))
+            points.append(f'{36 + 4.08*i:.1f},{169-210*density:.1f}')
+        variance_paths.append(f'<polyline class="concept-line concept-stroke-{color}" points="{" ".join(points)}"/>')
+    variance = concept_plot(
+        "Two Gaussian curves share the same mean. The higher-variance curve is wider.",
+        '<path class="concept-axis" d="M36 33V169H444"/>'
+        '<path class="concept-dash" d="M240 35V169"/>'
+        + "".join(variance_paths)
+        + '<path class="concept-line concept-stroke-0" d="M54 55h23"/>'
+        '<text class="concept-hint" x="84" y="61">Lower variance</text>'
+        '<path class="concept-line concept-stroke-2" d="M324 77h23"/>'
+        '<text class="concept-hint" x="354" y="83">Higher variance</text>'
+        '<text class="concept-hint" x="240" y="194" text-anchor="middle">Same mean</text>'
+        '<text class="concept-hint" x="444" y="194" text-anchor="end">Feature value</text>',
+        480, 214,
+    )
+    covariance_panels = []
+    correlations = ((.82, 0, "Positive"), (0, 2, "Near zero"), (-.82, 1, "Negative"))
+    for panel, (correlation, color, label) in enumerate(correlations):
+        left = 24 + panel * 212
+        cx, cy = left + 82, 104
+        samples = []
+        for i in range(30):
+            angle = radians(i * 137.5)
+            radius = sqrt((i + .5) / 30)
+            x, noise = radius * cos(angle), radius * sin(angle)
+            y = correlation * x + sqrt(1 - correlation**2) * noise
+            samples.append(concept_point(cx + 67 * x, cy - 67 * y, color, 3.4))
+        covariance_panels.append(
+            f'<path class="concept-axis" d="M{left} 32V176h164"/>'
+            f'<path class="concept-gridline" d="M{cx} 32V176 M{left} {cy}h164"/>'
+            f'<text class="concept-hint" x="{left + 3}" y="25">X₂</text>'
+            f'<text class="concept-hint" x="{left + 160}" y="199" text-anchor="end">X₁</text>'
+            f'<text class="concept-hint" x="{cx}" y="201" text-anchor="middle">{label}</text>'
+            + "".join(samples)
+        )
+    covariance = concept_plot(
+        "Three scatterplots show an upward tilt for positive covariance, no clear linear tilt near zero, and a downward tilt for negative covariance.",
+        "".join(covariance_panels), 648, 214,
+    )
+    return '<div class="gaussian-spread">' + concept_grid(
+        concept_card("Variance describes one feature", "Higher variance means values tend to lie farther from their mean.", variance),
+        concept_card("Covariance describes a pair of features",
+                     "Positive means high values tend to go together. Negative means that a higher value of one feature tends to come with a lower value of the other.", covariance),
+    ) + '</div>'
+
+
+def applications():
+    uses = [
+        ("Sort produce", "Group fruit by size, shape and color to identify batches that may need different handling.",
+         "Fruit moving through a sorting conveyor"),
+        ("Plan delivery routes", "Group nearby stops into service zones that can be assigned to different drivers.",
+         "Map with groups of colored pins"),
+        ("Monitor machinery", "Group sensor readings into operating patterns and flag isolated readings for inspection.",
+         "Industrial motor with a sensor near its bearing"),
+    ]
+    return concept_grid(*(concept_card(title, detail,
+                        f'<div class="cluster-photo photo-{i}" role="img" aria-label="{alt}"></div>')
+                        for i, (title, detail, alt) in enumerate(uses)))
+
+
+def method_previews():
+    groups = [[(72,101),(93,119),(133,108)],
+              [(154,125),(188,100),(216,107)],
+              [(218,144),(250,146),(292,137)]]
+    positions = [p for group in groups for p in group]
+    points = "".join(concept_point(x, y, k) for k,group in enumerate(groups) for x,y in group)
+    means = [(sum(p[0] for p in group)/len(group), sum(p[1] for p in group)/len(group)) for group in groups]
+    kmeans = concept_plot("Colored observations with one cross at each of three group means",
+        points + "".join(f'<path class="concept-cross concept-stroke-{k}" d="M{x-7:g} {y-7:g}l14 14m0 -14l-14 14"/>'
+                         for k, (x,y) in enumerate(means)))
+    mixture_points = "".join(concept_point(x, y, "neutral", 3.8) for x,y in positions)
+    mixture = concept_plot("The same observations overlaid with three illustrative, overlapping Gaussian component contours",
+        '<ellipse class="concept-contour concept-stroke-0" cx="103" cy="116" rx="73" ry="39" transform="rotate(-15 103 116)"/>'
+        '<ellipse class="concept-contour concept-stroke-1" cx="190" cy="100" rx="68" ry="37" transform="rotate(-13 190 100)"/>'
+        '<ellipse class="concept-contour concept-stroke-2" cx="251" cy="145" rx="67" ry="33" transform="rotate(7 251 145)"/>'
+        + mixture_points)
+    tree = method_tree(positions)
+    return concept_grid(
+        concept_card("K-Means", "Assign each point to the nearest cluster mean. The crosses are the means.", kmeans),
+        concept_card("Gaussian Mixture Clustering", "Give each point a probability of belonging to each overlapping component.", mixture),
+        concept_card("Hierarchical Clustering", "Merge nearby groups into a tree. A horizontal cut chooses a partition.", tree))
+
+
+def method_tree(points):
+    from itertools import combinations
+
+    # Complete linkage on the same points as the two scatterplots.
+    n = len(points)
+    clusters = {i:[i] for i in range(n)}
+    merges = []
+    for node in range(n, 2*n-1):
+        height, left, right = min((max(hypot(points[i][0]-points[j][0], points[i][1]-points[j][1])
+                                       for i in clusters[a] for j in clusters[b]), a, b)
+                                  for a,b in combinations(clusters, 2))
+        clusters[node] = clusters.pop(left) + clusters.pop(right)
+        merges.append((left,right,height))
+    leaves = next(iter(clusters.values()))
+    xs = {leaf:42+34*i for i,leaf in enumerate(leaves)}
+    ys = dict.fromkeys(leaves,169)
+    def hp(h):
+        return 169-140*h/merges[-1][2]
+    cut = hp((merges[n-4][2]+merges[n-3][2])/2)
+    lines = []
+    for node,(left,right,height) in enumerate(merges,n):
+        x0,x1,y = xs[left],xs[right],hp(height)
+        class_name = "concept-line concept-stroke-2" if y>cut else "concept-axis"
+        lines.append(f'<path class="{class_name}" d="M{x0} {ys[left]:g}V{y:g}H{x1}V{ys[right]:g}"/>')
+        xs[node],ys[node]=(x0+x1)/2,y
+    return concept_plot("A complete-linkage dendrogram for the same observations. The dashed cut leaves three groups.",
+        "".join(lines) + f'<line class="concept-dash" x1="25" y1="{cut:g}" x2="335" y2="{cut:g}"/>'
+        f'<text class="concept-hint" x="331" y="{cut-7:g}" text-anchor="end">Cut</text>'
+        + "".join(concept_point(xs[i],174,"neutral",2.8) for i in leaves))
+
+
+def pca_previews():
+    # A thin cloud in a 45° principal direction, expressed in two coordinate systems.
+    principal_scores = [(u, v*sign) for u,v in [(-62,7),(-41,12),(-23,5),(-5,16),(20,9),(43,12),(68,5)]
+                        for sign in (-1,1)]
+    coords = [(180+(u+v)/sqrt(2), 101+(-u+v)/sqrt(2)) for u,v in principal_scores]
+    projected = [(180+u/sqrt(2), 101-u/sqrt(2)) for u,_ in principal_scores]
+    links = "".join(f'<line class="concept-axis" x1="{x:g}" y1="{y:g}" x2="{px:g}" y2="{py:g}"/>'
+                    for (x,y),(px,py) in zip(coords,projected))
+    points = "".join(concept_point(x,y,0) for x,y in coords)
+    analysis = concept_plot("A tilted cloud with observations projected onto its longest direction",
+        '<path class="concept-axis" d="M46 101H310 M180 178V30"/>'
+        '<path class="concept-line concept-stroke-2" d="M106 175L260 21"/>'
+        '<text class="concept-hint" x="275" y="39">PC1</text>' + links + points +
+        "".join(concept_point(x,y,2,2.6) for x,y in projected))
+    before = "".join(concept_point(95+.88*u,101+v,0,3.6) for u,v in principal_scores)
+    mean_u = sum(u for u,_ in principal_scores)/len(principal_scores)
+    scale_u = sqrt(sum((u-mean_u)**2 for u,_ in principal_scores)/len(principal_scores))
+    scale_v = sqrt(sum(v*v for _,v in principal_scores)/len(principal_scores))
+    after = "".join(concept_point(265+27*(u-mean_u)/scale_u,101+27*v/scale_v,2,3.6) for u,v in principal_scores)
+    preprocess = concept_plot("In principal coordinates, the narrow cloud becomes more evenly spread after whitening",
+        '<path class="concept-axis" d="M31 101H158 M95 37V162 M203 101H327 M265 37V162 M168 101h22m-7 -6l7 6l-7 6"/>'
+        '<text class="concept-hint" x="95" y="182" text-anchor="middle">PCA scores</text>'
+        '<text class="concept-hint" x="265" y="182" text-anchor="middle">Whitened scores</text>' + before + after)
+    return concept_grid(
+        concept_card("Feature analysis with principal components",
+                     "Find the directions of greatest spread. Projecting onto one direction gives one score per point.", analysis),
+        concept_card("PCA for preprocessing",
+                     "Transform the features before another method sees them. Whitening rescales the principal scores.", preprocess))
+
+
+def local_optima():
+    points = [0,1,2,7,8,12,13]
+    def plot(boundary, means, split):
+        def px(x):
+            return 35 + x * 46
+        dots = "".join(concept_point(px(x), 70, int(i>=split), 6) for i,x in enumerate(points))
+        ticks = "".join(f'<text class="concept-hint" x="{px(x)}" y="98" text-anchor="middle">{x}</text>'
+                        for x in points)
+        centers = "".join(f'<path class="concept-cross concept-stroke-{k}" '
+                          f'd="M{px(x)-6:g} 39l12 12m0 -12l-12 12"/>' for k,x in enumerate(means))
+        return concept_plot("Colored assignments, centroid crosses and a dashed decision boundary",
+                            '<path class="concept-axis" d="M25 70H650"/>'
+                            f'<path class="concept-dash" d="M{px(boundary):g} 23V81"/>'
+                            + dots + ticks + centers, 680, 116)
+    return concept_grid(
+        concept_card("Start at 7 and 12 → final J = 53.7", "The left cluster keeps five points. Its mean is 3.6 and the right mean is 12.5.", plot(8.05, [3.6,12.5],5)),
+        concept_card("Start at 0 and 13 → final J = 28", "The left cluster keeps three points. Its mean is 1 and the right mean is 10.", plot(5.5,[1,10],3)))
+
+
+def silhouette_worked(equation):
+    groups = [[(1, 1), (0, 2)], [(2, 0), (2, -2)], [(-2, 2), (-3, 1)]]
+    squared_distances = [[x**2 + y**2 for x, y in group] for group in groups]
+    averages = [sum(distances) / len(distances) for distances in squared_distances]
+    own_average, *other_averages = averages
+    nearest_average = min(other_averages)
+    score = (nearest_average - own_average) / max(own_average, nearest_average)
+
+    center = (250, 158)
+    rays, dots, values = [], [], []
+    label_offsets = [(16, -10), (-12, 17), (18, -10), (11, -9), (-14, -11), (-15, -10)]
+    for k, group in enumerate(groups):
+        part = int(k != 0)
+        for j, (px, py) in enumerate(group):
+            x, y = center[0] + 61 * px, center[1] - 61 * py
+            ox, oy = label_offsets[2*k+j]
+            rays.append(f'<line class="concept-ray concept-stroke-{k}" data-formula-part="{part}" '
+                        f'x1="{center[0]}" y1="{center[1]}" x2="{x}" y2="{y}"/>')
+            dots.append(concept_point(x, y, k, 8))
+            values.append(f'<text class="concept-hint" data-formula-part="{part}" '
+                          f'x="{x+ox}" y="{y+oy}" text-anchor="middle">{squared_distances[k][j]}</text>')
+    plot = concept_plot(
+        "The ring marks the point we are scoring. Each colored line is labeled with a squared distance.",
+        '<path class="concept-axis" d="M21 158H429 M250 21V290"/>'
+        + "".join(rays + dots + values)
+        + '<circle class="concept-selected" cx="250" cy="158" r="10"/>'
+        '<text class="concept-hint" x="236" y="182" text-anchor="end">Selected point</text>',
+        460, 308,
+    )
+
+    rows = []
+    for k, label in enumerate(("Own cluster", "Other cluster A", "Other cluster B")):
+        distances = squared_distances[k]
+        numerator = "+".join(str(distance) for distance in distances)
+        prefix = "a_K(x_i)=" if k == 0 else ""
+        average = equation(prefix + rf"\frac{{{numerator}}}{{{len(distances)}}}={averages[k]:g}")
+        rows.append(f'<div><span><i class="concept-chip chip-{k}"></i>{label}</span>'
+                    f'<div data-formula-part="{int(k != 0)}">{average}</div></div>')
+    alternatives = ",".join(f"{average:g}" for average in other_averages)
+    nearest = equation(rf"b_K(x_i)=\min({alternatives})={nearest_average:g}")
+    rows.append(f'<div><span>Best alternative</span><div data-formula-part="1">{nearest}</div></div>')
+    final = equation(r"s(x_i)=\frac{b_K(x_i)-a_K(x_i)}{\max(a_K(x_i),b_K(x_i))}"
+                     rf"=\frac{{{nearest_average:g}-{own_average:g}}}{{{max(own_average, nearest_average):g}}}"
+                     rf"={score:g}")
+    return (f'<div class="silhouette-worked"><div class="concept-card">{plot}'
+            '<div class="concept-copy"><p>Labels show squared distances to the selected point.</p></div></div>'
+            '<div class="silhouette-steps"><div class="silhouette-means">'
+            + "".join(rows) + '</div>'
+            f'<div class="silhouette-score" data-formula-part="2">{final}</div></div></div>')
+
+
+def feature_table(equation):
+    rows = "".join(
+        f'<tr{" class=feature-selected" if i == 2 else ""}><th scope="row"><var>x</var><sub>{i}</sub></th>'
+        f'<td>{weight}</td><td>{diameter}</td></tr>'
+        for i, (weight, diameter) in enumerate(((145, 70), (178, 76), (125, 58)), 1)
+    )
+    return (
+        '<div class="feature-example"><table class="feature-table">'
+        '<caption>Measurements for three pieces of fruit</caption>'
+        '<thead><tr><th scope="col">Observation</th><th scope="col">Weight (g) <var>X</var><sub>1</sub></th>'
+        '<th scope="col">Diameter (mm) <var>X</var><sub>2</sub></th></tr></thead>'
+        f'<tbody>{rows}</tbody></table>'
+        + equation(r"X=(X_1,\ldots,X_m),\qquad x_i=(x_{i1},\ldots,x_{im})\in\mathbb R^m")
+        + '</div>'
+    )
+
+
+def one_hot_example(equation):
+    return (
+        '<div class="one-hot-example">'
+        '<div class="one-hot-flow">'
+        '<div class="one-hot-assignment"><span>Fruit <var>x</var><sub>2</sub></span>'
+        '<p>Assigned to <strong><var>C</var><sub>2</sub></strong></p></div>'
+        '<span class="one-hot-arrow" aria-hidden="true">→</span>'
+        '<table class="one-hot-table">'
+        '<caption>One-hot row <var>r</var><sub>2</sub></caption>'
+        '<thead><tr><th scope="col"><var>C</var><sub>1</sub></th>'
+        '<th scope="col"><var>C</var><sub>2</sub></th>'
+        '<th scope="col"><var>C</var><sub>3</sub></th></tr></thead>'
+        '<tbody><tr><td>0</td><td class="one-hot-active">1</td><td>0</td></tr></tbody>'
+        '</table></div>'
+        + equation(r"r_{ik}=\begin{cases}1 & \text{if }x_i\in C_k\\0 & \text{otherwise}\end{cases},\qquad\sum_{k=1}^K r_{ik}=1")
+        + '</div>'
+    )
+
+
+def lesson_visual(key, equation):
+    if key == "total-probability":
+        return total_probability(equation)
+    if key == "gmm-training-loop":
+        return training_loop()
+    if key == "hard-membership":
+        return hard_membership()
+    if key == "variance-covariance":
+        return variance_covariance()
+    if key == "one-hot-example":
+        return one_hot_example(equation)
+    if key == "feature-table":
+        return feature_table(equation)
+    if key == "clustering-applications":
+        return applications()
+    if key == "clustering-methods":
+        return method_previews()
+    if key == "pca-preview":
+        return pca_previews()
+    if key == "local-optima":
+        return local_optima()
+    if key == "silhouette-worked":
+        return silhouette_worked(equation)
+    if key == "alternate-steps":
+        return concept_grid(
+            concept_card("Assign → assign again", "The centers stayed put. The same distances give the same memberships."),
+            concept_card("Average → average again", "The groups stayed the same. Averaging the same members gives the same centroids."))
+    if key == "convergence":
+        return concept_grid(
+            concept_card("Assignments change", "Every point that switches goes to a strictly closer center. This lowers the distortion J."),
+            concept_card("Centroids move to means", "The mean is the best center for a nonempty cluster, so this step cannot raise J."),
+            concept_card("No assignments change", "The same members give the same means. Both the assignments and the centers are stable."))
+    raise KeyError(key)
+
+
+ELBOW_DISTORTION = (70, 37, 14, 10, 8)
+
+
+def elbow_gap(k):
+    observed = ELBOW_DISTORTION[k-1]
+    first, last = ELBOW_DISTORTION[0], ELBOW_DISTORTION[-1]
+    on_line = first + (last-first)*(k-1)/(len(ELBOW_DISTORTION)-1)
+    gap = on_line-observed
+    points = [(75+126*i, 229-2.5*j) for i,j in enumerate(ELBOW_DISTORTION)]
+    x,y = points[k-1]
+    y_line = 229-2.5*on_line
+    curve = " ".join(f"{px},{py}" for px,py in points)
+    axes = '<path class="concept-axis" d="M75 254V25 M75 254H618"/>'
+    y_labels = "".join(f'<path class="concept-gridline" d="M75 {229-2.5*v}H610"/>'
+                       f'<text class="concept-hint" x="59" y="{234-2.5*v}" text-anchor="end">{v}</text>'
+                       for v in (0,20,40,60))
+    x_labels = "".join(f'<text class="concept-hint" x="{px}" y="278" text-anchor="middle">{i+1}</text>'
+                       for i,(px,_) in enumerate(points))
+    plot = concept_plot("Distortion curve, straight line joining its endpoints, and the vertical gap at the selected cluster count",
+        y_labels + axes + x_labels +
+        '<text class="concept-hint" x="607" y="278" text-anchor="middle">K</text>'
+        '<text class="concept-hint" x="52" y="31">J</text>'
+        f'<line class="concept-dash" x1="{points[0][0]}" y1="{points[0][1]}" x2="{points[-1][0]}" y2="{points[-1][1]}"/>'
+        f'<polyline class="concept-line concept-stroke-0" points="{curve}"/>'
+        + "".join(concept_point(px,py,0,5) for px,py in points)
+        + f'<line class="concept-line concept-stroke-1" x1="{x}" x2="{x}" y1="{y_line}" y2="{y}"/>'
+        + concept_point(x,y,1,7)
+        + f'<text class="concept-hint" x="{x+12}" y="{(y+y_line)/2-3}">Gap {fmt(gap)}</text>',650,290)
+    return (f"K = {k} gives a gap of {fmt(gap)}",
+            f"The line is at {fmt(on_line)} and the fitted distortion is {observed}. Subtract the distortion from the line height. "
+            "The candidate gaps are 17.5, 25, and 13.5, so the largest is at K = 3.", plot)
+
+
+
 def examples():
     groups = ["{A}  {B}  {C}  {D}", "{A,B}  {C}  {D}", "{A,B}  {C,D}", "{A,B,C,D}"]
     cases = {}
-    cases["assignment"] = states("Observation x", range(7), assignment)
+    cases["em-rounds"] = em_rounds()
+    cases["elbow-gap"] = ("Inspect K", [(str(k), *elbow_gap(k)) for k in (2, 3, 4)])
     cases["mean"] = states("Trial centroid", [i/4 for i in range(17)], mean)
-    cases["density"] = states("Component configuration",
-                              ["Close · equal weights", "Far apart · equal weights", "Far apart · unequal weights",
-                               "Close · unequal weights"], mixture)
-    cases["posterior"] = states("Observation and prior",
-                                 ["At −1 · equal priors", "At 0 · equal priors", "At 0 · component 1 more common",
-                                  "At 1 · component 1 more common"], posterior)
     cases["weighted"] = states("Membership of the point at 4", [.1,.3,.5,.7,.9], weighted)
     cases["alternation"] = ("Algorithm step", [
         ("Hard E-step analogue", *result("Point → one membership flag equal to 1", "K-means uses the closest centroid as its single assignment.")),

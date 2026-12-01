@@ -1409,14 +1409,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "unlabeled",
           "when": "before",
-          "purpose": "Opening / everyday intuition",
-          "stem": "You have a folder of unlabeled photos and want to group similar ones. Which information is missing compared with supervised classification?",
-          "seconds": 90,
+          "purpose": "Choose features for a clustering goal",
+          "stem": "A repair shop wants to group unlabeled service calls so each group can share a troubleshooting guide. One grouping uses customer location and call time. Another uses error codes and reported symptoms. Which is the better starting point, and why?",
+          "seconds": 95,
           "choices": [
-            "The photos themselves.",
-            "Every possible similarity between photos.",
-            "The correct category label for each training photo.",
-            "The ability to store photos on a computer."
+            "Use location and time: groups of similar calls should contain about the same number of records.",
+            "Use whichever grouping has more groups: finer detail always makes better guides.",
+            "Use errors and symptoms: calls with similar technical problems are more likely to need the same checks.",
+            "Use all four equally: adding features always makes clusters more useful."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b5d"
         },
@@ -1426,14 +1426,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "kmeans-lab",
           "when": "before",
-          "purpose": "Prediction / intuition",
-          "stem": "Three points lie at positions 0, 2 and 4 on a line. Where is their average position?",
-          "seconds": 60,
+          "purpose": "Trace one K-means iteration",
+          "stem": "Four observations on a line have values 0, 2, 4 and 9. K-means starts with centers at 0 and 6. Assign each observation to its nearest center, then update both centers. What are the two new centers, from left to right?",
+          "seconds": 100,
           "choices": [
-            "2.",
-            "0.",
-            "4.",
-            "6."
+            "1 and 6.5",
+            "0 and 6",
+            "2 and 6.5",
+            "2.5 and 9"
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b62"
         },
@@ -1443,14 +1443,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "choose-k",
           "when": "before",
-          "purpose": "Prediction / intuition",
-          "stem": "You group 20 photos. If you put each photo in its own group, have you necessarily found a useful summary?",
-          "seconds": 90,
+          "purpose": "Choose K from diminishing returns",
+          "stem": "For K = 2, 3, 4 and 5, the best squared-distance totals you found are 120, 61, 54 and 50. You want a compact summary and plan to stop adding clusters once the improvements become small. Which choice best follows that rule?",
+          "seconds": 95,
           "choices": [
-            "Yes. More groups always make a better summary.",
-            "No. Twenty separate groups may tell us little about shared patterns.",
-            "Yes. One-photo groups prove there are exactly 20 natural categories.",
-            "No. A group is never allowed to contain only one photo."
+            "K = 2, because a compact summary always uses the smallest K tried.",
+            "K = 3, because the drop is 59 up to K = 3, then only 7 and 4.",
+            "K = 4, because the next improvement of 4 is the smallest observed drop.",
+            "K = 5, because it has the smallest squared-distance total."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b67"
         },
@@ -1460,14 +1460,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "silhouette-lab",
           "when": "before",
-          "purpose": "Prediction / intuition",
-          "stem": "A point is close to others in its own group and far from other groups. Does it appear well placed?",
-          "seconds": 90,
+          "purpose": "Compute and interpret a silhouette",
+          "stem": "For a point, the average distance to the rest of its own cluster is 6. Its average distance to the nearest alternative cluster is 4. What is its silhouette score, and what does the sign tell you?",
+          "seconds": 105,
           "choices": [
-            "No. A good grouping requires it to be far from its own group.",
-            "No. Every point must be equally close to all groups.",
-            "We can conclude its group is certainly a real-world category.",
-            "Yes. Its own group seems a better geometric match."
+            "+1/3. Its own cluster is closer on average.",
+            "−1/2. The alternative cluster is closer on average.",
+            "−1/3. Its own cluster is closer on average.",
+            "−1/3. The alternative cluster is closer on average."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b6c"
         },
@@ -1477,14 +1477,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "update",
           "when": "after",
-          "purpose": "Optional / basic extension",
-          "stem": "What does a K-means centroid represent?",
-          "seconds": 90,
+          "purpose": "Connect a centroid update to the objective",
+          "stem": "A K-means cluster currently contains points 1, 2 and 6 on a line. Its old center is 2. Hold the assignments fixed and update the center. What is the new center, and how does this cluster's sum of squared distances change?",
+          "seconds": 105,
           "choices": [
-            "Always the very first point in the file.",
-            "The number of labels supplied by a teacher.",
-            "A point that must be outside every cluster.",
-            "The average location of the points assigned to a nonempty cluster."
+            "Center 2. The sum stays at 17.",
+            "Center 3. The sum rises from 14 to 17.",
+            "Center 3. The sum falls from 5 to 4.",
+            "Center 3. The sum falls from 17 to 14."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa117"
         }
@@ -1500,14 +1500,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "gmm-lab",
           "when": "before",
-          "purpose": "Prediction / intuition",
-          "stem": "A point sits between two overlapping groups. What could a soft assignment say?",
-          "seconds": 90,
+          "purpose": "Compare mixture responsibilities",
+          "stem": "A Gaussian mixture has two components, A and B. Their mixture weights are 0.75 and 0.25. At the observed point, their densities are 0.20 and 0.40, respectively. What are the probabilities that the point belongs to A and B, given its location?",
+          "seconds": 110,
           "choices": [
-            "The point has some membership probability in each group.",
-            "The point must belong to neither group because groups overlap.",
-            "Every point must have exactly the same membership probabilities.",
-            "The groups must immediately be given known ground-truth labels."
+            "A: 0.60, B: 0.40",
+            "A: 0.33, B: 0.67",
+            "A: 0.75, B: 0.25",
+            "A: 0.15, B: 0.10"
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b71"
         },
@@ -1517,14 +1517,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "em-limits",
           "when": "before",
-          "purpose": "Prediction / intuition",
-          "stem": "A fitting method stops because its result is no longer changing much. Does this prove it found the best possible result?",
-          "seconds": 90,
+          "purpose": "Compare two EM runs",
+          "stem": "Two EM runs fit the same Gaussian mixture model to the same data. They start from different parameters and both stop after the log-likelihood stabilizes. Run A ends at −128 and Run B at −105. If your criterion is training log-likelihood, what can you conclude?",
+          "seconds": 100,
           "choices": [
-            "Yes. Stopping always proves a global best solution.",
-            "No. A different starting point might lead to a better result.",
-            "Yes. Any unchanged result must match the real-world categories.",
-            "No. A fitting method is never allowed to stop."
+            "Prefer Run A: −128 has the larger absolute value.",
+            "Prefer Run B among these runs. Other starting values could still give a higher log-likelihood.",
+            "The runs are tied because both reached the stopping criterion.",
+            "Prefer Run B. Agreement with the stopping criterion proves it reached the global maximum."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b76"
         }
@@ -1540,14 +1540,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "hierarchy-lab",
           "when": "before",
-          "purpose": "Prediction / intuition",
-          "stem": "A grouping method starts with each point alone and repeatedly joins the closest groups. What does it build?",
-          "seconds": 90,
+          "purpose": "Predict how linkage changes the next merge",
+          "stem": "In agglomerative clustering on a line, 0 and 3 have just merged. The other clusters are the single points 7 and 12. Which pair of clusters merges next under single linkage, and which under complete linkage?",
+          "seconds": 115,
           "choices": [
-            "A list of known correct class labels.",
-            "A hierarchy of groups, from smaller groups to larger ones.",
-            "A rule that never changes the number of groups.",
-            "A model that must predict a numeric target."
+            "Both merge {0, 3} with {7}.",
+            "Single merges {0, 3} with {7}. Complete merges {7} with {12}.",
+            "Single merges {7} with {12}. Complete merges {0, 3} with {7}.",
+            "Both merge {7} with {12}."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b7b"
         },
@@ -1557,14 +1557,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "hierarchy-limits",
           "when": "after",
-          "purpose": "Optional / basic extension",
-          "stem": "In a clustering tree, two observations join together early, at a small merge distance. What does that suggest under the chosen method?",
-          "seconds": 90,
+          "purpose": "Interpret connectedness under single linkage",
+          "stem": "Use single linkage on four points on a line at 0, 2, 4 and 6. Cut the dendrogram at height 2.1. What groups do you get, and what does that tell you about the distances between points within a group?",
+          "seconds": 105,
           "choices": [
-            "They have been proved to share a known class label.",
-            "They are necessarily the most different observations.",
-            "Their row numbers must be consecutive.",
-            "The method regards them as relatively similar."
+            "Two groups, {0, 2} and {4, 6}, because each pair is 2 units apart.",
+            "Four singletons, because the distance from 0 to 6 exceeds the cut height.",
+            "One group, which means every pair is at most 2.1 units apart.",
+            "One group. Neighboring points form a chain, even though the endpoints are 6 units apart."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa121"
         }
@@ -1580,14 +1580,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "pca-lab",
           "when": "before",
-          "purpose": "Prediction / intuition",
-          "stem": "A cloud of points is stretched along a diagonal. Which line would usually preserve more of its spread when the points are projected onto it?",
-          "seconds": 90,
+          "purpose": "Compare the variance retained by PCA directions",
+          "stem": "A centered dataset has variance 9 along feature 1, variance 1 along feature 2, and zero covariance. Project onto a unit direction. Which choice is the first principal component, and how much variance does it retain compared with the 45° direction?",
+          "seconds": 115,
           "choices": [
-            "A line following the cloud’s long direction.",
-            "A line across the cloud’s narrow direction.",
-            "Any line: the direction never matters.",
-            "A line chosen only from the points’ row numbers."
+            "Feature 1: it retains 9, compared with 5 along the diagonal.",
+            "The 45° direction: it retains 10 because it combines both feature variances.",
+            "Feature 2: it retains 1, which is best because less variation remains.",
+            "Feature 1: it retains 9, but the diagonal also retains 9 because covariance is zero."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b80"
         },
@@ -1597,14 +1597,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "reconstruct",
           "when": "after",
-          "purpose": "Optional / basic extension",
-          "stem": "PCA keeps only a few directions from a dataset with many features. What is a possible tradeoff?",
-          "seconds": 90,
+          "purpose": "Separate overall explained variance from individual error",
+          "stem": "The PCA eigenvalues are 6, 3 and 1. You keep the first two components. A particular observation has a large score along the discarded third component. What can you say about variance retained overall and reconstruction for that observation?",
+          "seconds": 105,
           "choices": [
-            "Guaranteed perfect reconstruction using any number of directions.",
-            "New correct class labels are automatically created.",
-            "Every discarded detail is proved irrelevant to every task.",
-            "A simpler representation, with some information lost."
+            "You retain 2/3 of the variance, so its reconstruction must lose 1/3 of its squared length.",
+            "You retain 90% of the variance, so its reconstruction must be accurate.",
+            "You retain 90% of the variance, and its large third score is preserved in reconstruction.",
+            "You retain 90% of the variance overall, but the observation can still have a large reconstruction error."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa11c"
         }
@@ -1620,14 +1620,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "scaling",
           "when": "after",
-          "purpose": "Check / core understanding",
-          "stem": "Why can feature scaling matter before clustering?",
-          "seconds": 90,
+          "purpose": "Predict a nearest-neighbor change after rescaling",
+          "stem": "From the query point (0, 0), compare A = (9, 1) and B = (2, 4) using Euclidean distance. Now divide feature 1 by 10 for every point and leave feature 2 unchanged. Which point is nearer before and after the change?",
+          "seconds": 105,
           "choices": [
-            "Scaling supplies the missing correct class labels.",
-            "A feature with much larger numerical values can dominate the distance calculation.",
-            "Scaling guarantees that every group has a real-world meaning.",
-            "Distances are always unchanged when just one feature is rescaled."
+            "A before, B after.",
+            "B before, A after.",
+            "A both times.",
+            "B both times."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b85"
         },
@@ -1637,8 +1637,8 @@ window.AIML_WOOCLAP = {
           "type": "OpenQuestion",
           "slide": "summary",
           "when": "after",
-          "purpose": "Exit / one takeaway",
-          "stem": "In one sentence, explain one reason why a clustering result should be interpreted rather than automatically accepted as the truth.",
+          "purpose": "Design a check for an unsupervised result",
+          "stem": "A factory clusters machine readings to help technicians choose inspection routines. With raw features, the groups mostly differ in temperature. After standardization, they mostly differ in vibration. Propose one check that could help decide which grouping is more useful, and state what result would favor one grouping over the other.",
           "seconds": 120,
           "choices": [],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b8a"
