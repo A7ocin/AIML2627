@@ -63,7 +63,49 @@ function layout(){return {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'#0b0f17',f
 function scatter(points,labels=null,name='Observations'){return {type:'scatter',mode:'markers',name,x:points.map(p=>p[0]),y:points.map(p=>p[1]),marker:{color:labels?labels.map(k=>C[k%C.length]):C[0],size:8,opacity:.8},customdata:points.map((_,i)=>i+1),hovertemplate:'Point %{customdata}<br>x = %{x:.3f}<br>y = %{y:.3f}<extra></extra>'};}
 function centers(c){return {...scatter(c,null,'Centroids'),marker:{symbol:'x',color:c.map((_,k)=>C[k]),size:18,line:{width:3,color:'#edf2fa'}}};}
 function selected(points,i){return {...scatter([points[i]],null,'Selected observation'),marker:{color:'rgba(0,0,0,0)',size:20,line:{color:'#ffffff',width:2}},hoverinfo:'skip',showlegend:false};}
-function ellipse(m,s,k){const tr=s[0][0]+s[1][1],d=Math.hypot(s[0][0]-s[1][1],2*s[0][1]),a=Math.sqrt((tr+d)/2),b=Math.sqrt((tr-d)/2),theta=.5*Math.atan2(2*s[0][1],s[0][0]-s[1][1]),p=Array.from({length:81},(_,i)=>{const t=2*Math.PI*i/80,x=a*Math.cos(t),y=b*Math.sin(t);return [m[0]+x*Math.cos(theta)-y*Math.sin(theta),m[1]+x*Math.sin(theta)+y*Math.cos(theta)];});return {type:'scatter',mode:'lines',name:'Component '+(k+1),x:p.map(p=>p[0]),y:p.map(p=>p[1]),line:{color:C[k],width:3}};}
+const gmmContourLevels = [
+  {radius: 1, dash: 'solid', width: 3},
+  {radius: 2, dash: 'dash', width: 2.4},
+  {radius: 3, dash: 'dot', width: 2},
+].map(level => ({...level, mass: Math.round(100 * (1 - Math.exp(-(level.radius ** 2) / 2)))}));
+
+function gmmAxisRanges() {
+  const outerRadius = gmmContourLevels.at(-1).radius;
+  return [0, 1].map(axis => {
+    const bounds = Models.points.map(point => point[axis]);
+    for (const {means, covariances} of Models.gmm) {
+      means.forEach((mean, k) => {
+        const halfWidth = outerRadius * Math.sqrt(covariances[k][axis][axis]);
+        bounds.push(mean[axis] - halfWidth, mean[axis] + halfWidth);
+      });
+    }
+    const padding = .25;
+    return [Math.floor(Math.min(...bounds) - padding), Math.ceil(Math.max(...bounds) + padding)];
+  });
+}
+
+function gmmContour(mean, covariance, component, {radius, dash, width, mass}) {
+  const xx = covariance[0][0], xy = covariance[0][1], yy = covariance[1][1];
+  const trace = xx + yy;
+  const difference = Math.hypot(xx - yy, 2 * xy);
+  const a = radius * Math.sqrt((trace + difference) / 2);
+  const b = radius * Math.sqrt((trace - difference) / 2);
+  const theta = .5 * Math.atan2(2 * xy, xx - yy);
+  const cosTheta = Math.cos(theta), sinTheta = Math.sin(theta);
+  const points = Array.from({length: 81}, (_, i) => {
+    const t = 2 * Math.PI * i / 80;
+    const x = a * Math.cos(t), y = b * Math.sin(t);
+    return [mean[0] + x * cosTheta - y * sinTheta, mean[1] + x * sinTheta + y * cosTheta];
+  });
+  const name = 'Component ' + (component + 1);
+  return {
+    type: 'scatter', mode: 'lines', name, legendgroup: name, showlegend: radius === 1,
+    x: points.map(point => point[0]), y: points.map(point => point[1]),
+    line: {color: C[component], width, dash},
+    hovertemplate: `${name}<br>Mahalanobis radius ${radius}<br>Encloses about ${mass}% of this Gaussian<extra></extra>`,
+  };
+}
+
 class Widget{
  constructor(el){this.el=el;this.kind=el.dataset.kind;this.name=el.dataset.source;this.ready=Promise.resolve();this.cursor=0;this.lines=true;let controls='';
  if(this.kind==='frames')controls=select('frame','Frame',[0,1,2,3,4],0)+button('step','Step')+button('play','Play')+button('reset','Reset');
@@ -129,7 +171,34 @@ class Widget{
  }
  if(this.kind==='selection'||this.kind==='silhouette'){const s=Models.selection[this.num('k')-1],squared=modernDeck&&this.value('distance')===squaredLabel,score=datasetSilhouette(s,squared);this.result=s;d=[scatter(Models.points,s.labels),centers(s.centers)];if(this.kind==='selection'){side=metric('Distortion J',fmt(s.inertia,2))+metric('Mean silhouette',score===null?'Not defined':fmt(score))+box('Fitting protocol',small('30 initializations per K; best fitted distortion retained. All models use the same 240 raw points. K=1 has no silhouette.'));if(this.value('view')!=='Partition'){const sil=this.value('view')==='Silhouette',models=Models.selection.filter(m=>!sil||m.k>1);d=[{type:'scatter',mode:'lines+markers',name:sil?'Mean silhouette':'Distortion',x:models.map(m=>m.k),y:models.map(m=>sil?datasetSilhouette(m,squared):m.inertia),line:{color:C[0],width:3},marker:{size:9}}];if(!sil||s.k>1)d.push({type:'scatter',mode:'markers',showlegend:false,x:[s.k],y:[sil?score:s.inertia],marker:{size:16,color:C[2]}});delete l.yaxis.scaleanchor;l.xaxis.title.text='Number of clusters K';l.yaxis.title.text=sil?'Mean silhouette':'Distortion';}}
   else {const i=this.num('point')-1,r=E.silhouette(Models.points,s.labels,i,squared);this.result=r;d.push(selected(Models.points,i));side=metric('Point silhouette',fmt(r.s))+box('Average distances',`<p>a(i) = ${fmt(r.a)}<br>b(i) = ${fmt(r.b)}</p>`)+box('Membership',`<p>Own group: ${s.labels[i]+1}<br>Nearest other: ${r.neighbor+1}</p>`)+box('Distance convention',small((squared?'Squared':'Ordinary')+' Euclidean dissimilarity. The own-group average excludes the selected point.'));}}
- if(this.kind==='gmm'){const s=Models.gmm[this.num('iteration')],i=this.num('point')-1,r=E.responsibility(s,Models.points[i]);this.result={model:s,responsibilities:r};const labels=s.responsibilities.map(r=>r.indexOf(Math.max(...r)));d=[scatter(Models.points,labels),...s.means.map((m,k)=>ellipse(m,s.covariances[k],k)),selected(Models.points,i)];side=metric('Log likelihood',fmt(s.logLikelihood,2))+box('Selected point probabilities',r.map((v,k)=>`<div class="prob-row"><span style="color:${C[k]}">Component ${k+1}</span><strong>${pct(v)}</strong></div>`).join(''))+box('Mixture weights',`<p>${s.weights.map(v=>pct(v)).join(' · ')}</p>`)+box('Read the contours',small('Ellipses have Mahalanobis radius 1. Point color is the most probable component. A tiny diagonal covariance regularizer is used.'));}
+ if (this.kind === 'gmm') {
+  // Fit the frame to the observations and every contour across all iterations.
+  this.gmmRanges ??= gmmAxisRanges();
+  [l.xaxis, l.yaxis].forEach((axis, i) => {
+    Object.assign(axis, {range: [...this.gmmRanges[i]], autorange: false, constrain: 'domain'});
+  });
+  l.uirevision = 'gmm-axis-ranges';
+  l.legend.x = .5;
+  l.legend.xanchor = 'center';
+  const model = Models.gmm[this.num('iteration')];
+  const selectedIndex = this.num('point') - 1;
+  const responsibilities = E.responsibility(model, Models.points[selectedIndex]);
+  this.result = {model, responsibilities};
+  const labels = model.responsibilities.map(row => row.indexOf(Math.max(...row)));
+  const contours = model.means.flatMap((mean, k) =>
+    gmmContourLevels.map(level => gmmContour(mean, model.covariances[k], k, level)));
+  d = [scatter(Models.points, labels), ...contours, selected(Models.points, selectedIndex)];
+  const probabilities = responsibilities.map((value, k) =>
+    `<div class="prob-row"><span style="color:${C[k]}">Component ${k + 1}</span><strong>${pct(value)}</strong></div>`).join('');
+  const contourKey = gmmContourLevels.map(level =>
+    `<span><i class="gmm-contour-${level.dash}" aria-hidden="true"></i>${level.mass}%</span>`).join('');
+  side = metric('Log likelihood', fmt(model.logLikelihood, 2)) +
+    box('Selected point probabilities', probabilities) +
+    box('Mixture weights', `<p>${model.weights.map(pct).join(' · ')}</p>`) +
+    box('Read the contours', small('Share of each Gaussian inside each line') +
+      `<div class="gmm-contour-key" aria-label="Solid: 39%, dashed: 86%, dotted: 99%">${contourKey}</div>` +
+      small('Point color shows its most probable component.'));
+ }
  if(this.kind==='hierarchy'){const h=Models.hierarchy[this.value('linkage')],m=this.num('merges'),labels=E.partition(h.merges,6,m);this.result={labels,clusters:6-m};l=this.treeLayout();l.xaxis.range=[-.32,1.49];l.yaxis.range=[-.39,1.49];l.shapes=hierarchyOutlines(Models.hierarchyPoints,labels);d=[{...scatter(Models.hierarchyPoints,labels),mode:'markers+text',text:Models.hierarchyPoints.map((_,i)=>'P'+i),textposition:'top center',textfont:{size:17},showlegend:false}];const xpos={};h.leafOrder.forEach((v,i)=>xpos[v]=5+10*i);const heights={};for(let j=0;j<6;j++)heights[j]=0;h.merges.forEach(([a,b,height],i)=>{d.push({type:'scatter',mode:'lines',x:[xpos[a],xpos[a],xpos[b],xpos[b]],y:[heights[a],height,height,heights[b]],xaxis:'x2',yaxis:'y2',showlegend:false,line:{color:i<m?C[2]:'#65718a',width:i<m?4:2},hovertemplate:'Merge height: %{y:.4f}<extra></extra>'});xpos[6+i]=(xpos[a]+xpos[b])/2;heights[6+i]=height;});d.push({type:'scatter',mode:'text',x:h.leafOrder.map(v=>xpos[v]),y:h.leafOrder.map(()=>-.10),text:h.leafOrder.map(v=>'P'+v),textfont:{size:17,color:'#e8ecf4'},xaxis:'x2',yaxis:'y2',showlegend:false,hoverinfo:'skip'});l.yaxis2.range=[-.16,Math.max(...h.merges.map(r=>r[2]))*1.15];const below=m?h.merges[m-1][2]:0,above=m<5?h.merges[m][2]:below*1.15;if(above>below+1e-10){const cut=(below+above)/2;l.shapes.push({type:'line',xref:'x2',yref:'y2',x0:0,x1:60,y0:cut,y1:cut,line:{color:C[1],width:2,dash:'dash'}});}side=metric('Clusters remaining',6-m)+metric('Last merge height',m?fmt(h.merges[m-1][2],4):'No merges')+box('Read both views',small('Colored outlines show the current clusters on the left. Bright branches on the right show completed merges. The dashed cut appears between distinct merge heights.'));}
  if(this.kind==='pca'){const p=Models.pca[this.value('data')==='Rotated'?'gaussian_points_rot30':'gaussian_points'],angle=this.exact??this.num('angle')*Math.PI/180,r=E.projection(p.points,angle);this.result=r;if(this.exact!==null&&this.exact!==undefined)this.el.querySelector('[data-output="angle"]').textContent=fmt(angle*180/Math.PI,2);d=[scatter(p.points,null,'Original points')];if(this.lines){const x=[],y=[];p.points.forEach((p,i)=>{x.push(p[0],r.projected[i][0],null);y.push(p[1],r.projected[i][1],null);});d.unshift({type:'scatter',mode:'lines',x,y,showlegend:false,hoverinfo:'skip',line:{color:'rgba(186,140,255,.23)',width:1}});d.push({...scatter(r.projected,null,'Projections'),marker:{color:C[1],size:5,opacity:.65}});}const len=Math.max(...r.scores.map(Math.abs))*1.05;d.push({type:'scatter',mode:'lines',name:'Projection axis',x:[r.mean[0]-len*r.u[0],r.mean[0]+len*r.u[0]],y:[r.mean[1]-len*r.u[1],r.mean[1]+len*r.u[1]],line:{color:C[2],width:3}});side=metric('Explained variance',pct(r.ratio))+metric('Projected variance',fmt(r.variance))+metric('Reconstruction SSE',fmt(r.sse,2))+box('Best possible in 1D',small(pct(p.eigenvalues[0]/p.eigenvalues.reduce((a,b)=>a+b))+' · centered sample covariance. The sign of a principal direction is arbitrary.'));}
  const b=this.el.querySelector('[data-action="step"]');if(b)b.disabled=this.atEnd();this.side.innerHTML=side;this.baseLayout=clone(l);this.config={responsive:false,displayModeBar:false,scrollZoom:false,displaylogo:false,showTips:false};this.ready=this.ready.then(()=>Plotly.react(this.plot,d,l,this.config));return this.ready;

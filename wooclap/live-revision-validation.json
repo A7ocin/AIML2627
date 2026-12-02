@@ -1,12 +1,12 @@
 {
   "date": "2026-11-05",
-  "bankRevision": "2026-11-25",
-  "revision": "Clustering Parts 1 through 5 applied-reasoning revision. Earlier verification records are retained for questions outside this revision.",
+  "bankRevision": "2026-12-01",
+  "revision": "Clustering Part 3 linkage and dendrogram-cut questions revised. Earlier verification records are retained.",
   "questions": 92,
   "core": 68,
   "optional": 24,
-  "method": "Edited 13 existing Clustering questions in event IZOXLUG, then reloaded the event and reopened all 13 editors to check prompts, choices, and answer keys.",
-  "textChoicesAndKeys": "All 13 revised Clustering questions match the bank. Existing answer positions were preserved for 12 multiple-choice questions, and the open question remains ungraded.",
+  "method": "Edited two existing Part 3 questions in event IZOXLUG. Reloaded the event and reopened both forms to verify titles, options and answer keys.",
+  "textChoicesAndKeys": "Both revised questions match the bank, with both correct answer positions preserved.",
   "votingSettings": "unchanged",
   "questionIds": "All 92 preserved and verified",
   "questionsVerified": {
@@ -1470,19 +1470,19 @@
       "verified": true,
       "eventCode": "IZOXLUG",
       "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b7b",
-      "title": "L07-C07 · In agglomerative clustering on a line, 0 and 3 have just merged. The other clusters are the single points 7 and 12. Which pair of clusters merges next under single linkage, and which under complete linkage?",
+      "title": "L07-C07 · In hierarchical clustering, A and B have merged. The remaining clusters are {C} and {D}. The Euclidean distances are AC = 4.24, BC = 3.16, AD = 7.62, BD = 7.07 and CD = 4.00. Which clusters merge next under single, complete and average linkage?",
       "choiceCount": 4,
       "correct": [
         2
       ],
       "settingsUnchanged": true,
       "choices": [
-        "Both merge {0, 3} with {7}.",
-        "Single merges {0, 3} with {7}. Complete merges {7} with {12}.",
-        "Single merges {7} with {12}. Complete merges {0, 3} with {7}.",
-        "Both merge {7} with {12}."
+        "All three merge {A, B} with {C}.",
+        "Single and average merge {A, B} with {C}. Complete merges {C} with {D}.",
+        "Single merges {A, B} with {C}. Complete and average merge {C} with {D}.",
+        "All three merge {C} with {D}."
       ],
-      "contentVerifiedOn": "2026-11-25"
+      "contentVerifiedOn": "2026-12-01"
     },
     "L07-C08": {
       "verified": true,
@@ -1571,19 +1571,19 @@
       "verified": true,
       "eventCode": "IZOXLUG",
       "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa121",
-      "title": "L07-O03 · Use single linkage on four points on a line at 0, 2, 4 and 6. Cut the dendrogram at height 2.1. What groups do you get, and what does that tell you about the distances between points within a group?",
+      "title": "L07-O03 · Two dendrograms for the same four points have merge heights (1, 2, 6) and (1, 4, 6). A cut includes all merges at or below its height. How many clusters does each tree give at height 3, and which cut gives two clusters in both?",
       "choiceCount": 4,
       "correct": [
         4
       ],
       "settingsUnchanged": true,
       "choices": [
-        "Two groups, {0, 2} and {4, 6}, because each pair is 2 units apart.",
-        "Four singletons, because the distance from 0 to 6 exceeds the cut height.",
-        "One group, which means every pair is at most 2.1 units apart.",
-        "One group. Neighboring points form a chain, even though the endpoints are 6 units apart."
+        "At 3, both trees give two clusters. A cut at 2.5 gives two in both.",
+        "At 3, the first gives three and the second gives two. A cut at 4.5 gives two in both.",
+        "At 3, the first gives two and the second gives three. A cut at 2.5 gives two in both.",
+        "At 3, the first gives two and the second gives three. A cut at 4.5 gives two in both."
       ],
-      "contentVerifiedOn": "2026-11-25"
+      "contentVerifiedOn": "2026-12-01"
     }
   },
   "history2Replacement": {
@@ -1598,18 +1598,10 @@
     "settingsUnchanged": true
   },
   "embedMapping": "all 92 source embed URLs and the History Part 2 replacement URL remain unchanged",
-  "embedVerificationMethod": "Reloaded the six edited forms through authenticated browser navigation and matched their saved prompts, choices and answer keys",
+  "embedVerificationMethod": "Reopened the two existing Clustering Part 3 question editors in Wooclap after reloading.",
   "latestQuestionsVerified": [
-    "L03-C01",
-    "L03-C02",
-    "L03-C03",
-    "L03-C04",
-    "L03-C05",
-    "L03-C06",
-    "L03-C07",
-    "L03-O01",
-    "L03-O02",
-    "L03-O03"
+    "L07-C07",
+    "L07-O03"
   ],
   "slidePromptVerification": "Part 2: all six rendered question slides match the bank and live forms; previous Part 1 verification retained",
   "introMLReview": {

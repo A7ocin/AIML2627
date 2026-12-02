@@ -1654,7 +1654,7 @@ The linear SVM has the higher validation accuracy. Make the model choice using v
 
 **Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
 
-## 16 · Clustering and principal components · Part 1
+## 16 · Clustering · Part 1
 
 4 core + 1 optional. Core budget: approximately 6.58333 minutes.
 
@@ -1760,7 +1760,7 @@ The updated center is the mean, (1 + 2 + 6)/3 = 3. The old squared distances sum
 
 **Facilitation:** Ask which answer would apply if the objective were the sum of absolute distances instead.
 
-## 17 · Clustering and principal components · Part 2
+## 17 · Clustering · Part 2
 
 2 core + 0 optional. Core budget: approximately 3.5 minutes.
 
@@ -1806,61 +1806,61 @@ Two EM runs fit the same Gaussian mixture model to the same data. They start fro
 
 **Facilitation:** Ask how additional initializations would help and what they would still leave uncertain.
 
-## 18 · Clustering and principal components · Part 3
+## 18 · Clustering · Part 3
 
 1 core + 1 optional. Core budget: approximately 1.91667 minutes.
 
 [Core import](imports/17_Clustering_Part_3.xlsx) · [Optional import](imports/optional/17_Clustering_Part_3_optional.xlsx)
 
-### L07-C07 · Core · Predict how linkage changes the next merge
+### L07-C07 · Core · Compare the next merge under three linkage rules
 
 **Placement:** [Before “Build different trees from the same observations”](../17_Clustering_Part_3/index.html#/hierarchy-lab) · [Handout](../17_Clustering_Part_3/handout.html#chapter-hierarchy-lab)  
 **Time:** 115 seconds, including debrief.
 
-In agglomerative clustering on a line, 0 and 3 have just merged. The other clusters are the single points 7 and 12. Which pair of clusters merges next under single linkage, and which under complete linkage?
+In hierarchical clustering, A and B have merged. The remaining clusters are {C} and {D}. The Euclidean distances are AC = 4.24, BC = 3.16, AD = 7.62, BD = 7.07 and CD = 4.00. Which clusters merge next under single, complete and average linkage?
 
-- **A.** Both merge {0, 3} with {7}.
-- **B.** Single merges {0, 3} with {7}. Complete merges {7} with {12}.
-- **C.** Single merges {7} with {12}. Complete merges {0, 3} with {7}.
-- **D.** Both merge {7} with {12}.
+- **A.** All three merge {A, B} with {C}.
+- **B.** Single and average merge {A, B} with {C}. Complete merges {C} with {D}.
+- **C.** Single merges {A, B} with {C}. Complete and average merge {C} with {D}.
+- **D.** All three merge {C} with {D}.
 
-**Answer:** B. Single merges {0, 3} with {7}. Complete merges {7} with {12}.
+**Answer:** B. Single and average merge {A, B} with {C}. Complete merges {C} with {D}.
 
-Between {0, 3} and {7}, the smallest distance is 4 and the largest is 7. Between {7} and {12}, both are 5. Therefore single linkage chooses distance 4 and complete linkage chooses distance 5. The remaining pair, {0, 3} and {12}, is farther under both rules.
+The distance from {A, B} to {C} is 3.16 under single linkage, 4.24 under complete linkage, and (4.24 + 3.16) / 2 = 3.70 under average linkage. In all three cases the distance from {C} to {D} is 4.00, and {A, B} is farther from {D}.
 
-**Misconception:** Using one representative point or a centroid when linkage uses pairwise distances.
+**Misconception:** Using the same point-to-point distance for a two-point cluster under every linkage rule.
 
-**Facilitation:** Ask students to write the two cross-cluster distances to 7 before applying either linkage rule.
+**Facilitation:** Have students list the three candidate cluster pairs and compute the distance to {C} under each rule.
 
-### L07-O03 · Optional · Interpret connectedness under single linkage
+### L07-O03 · Optional · Compare fixed-height cuts with a fixed cluster count
 
 **Placement:** [After “What can the hierarchy tell us about our data?”](../17_Clustering_Part_3/index.html#/hierarchy-limits) · [Handout](../17_Clustering_Part_3/handout.html#chapter-hierarchy-limits)  
 **Time:** 105 seconds, including debrief.
 
-Use single linkage on four points on a line at 0, 2, 4 and 6. Cut the dendrogram at height 2.1. What groups do you get, and what does that tell you about the distances between points within a group?
+Two dendrograms for the same four points have merge heights (1, 2, 6) and (1, 4, 6). A cut includes all merges at or below its height. How many clusters does each tree give at height 3, and which cut gives two clusters in both?
 
-- **A.** Two groups, {0, 2} and {4, 6}, because each pair is 2 units apart.
-- **B.** Four singletons, because the distance from 0 to 6 exceeds the cut height.
-- **C.** One group, which means every pair is at most 2.1 units apart.
-- **D.** One group. Neighboring points form a chain, even though the endpoints are 6 units apart.
+- **A.** At 3, both trees give two clusters. A cut at 2.5 gives two in both.
+- **B.** At 3, the first gives three and the second gives two. A cut at 4.5 gives two in both.
+- **C.** At 3, the first gives two and the second gives three. A cut at 2.5 gives two in both.
+- **D.** At 3, the first gives two and the second gives three. A cut at 4.5 gives two in both.
 
-**Answer:** D. One group. Neighboring points form a chain, even though the endpoints are 6 units apart.
+**Answer:** D. At 3, the first gives two and the second gives three. A cut at 4.5 gives two in both.
 
-Adjacent pairs are each 2 units apart, so the four points are connected at the cut. In single linkage a chain is enough. The largest within-cluster pairwise distance can exceed the cut height.
+Start with four singleton clusters. At height 3 the first tree has completed two merges and the second has completed one, so they have two and three clusters respectively. At height 4.5 both have completed their first two merges. Equal cluster counts alone do not tell us whether the memberships match.
 
-**Misconception:** Interpreting a single-linkage cut as a bound on every within-cluster distance.
+**Misconception:** Assuming that the same cut height produces the same number of clusters in two dendrograms.
 
-**Facilitation:** Ask students to sketch three short links along the line and compare that with the distance from the first to the last point.
+**Facilitation:** Ask students to count the completed merges in each tree and subtract from four.
 
-## 19 · Clustering and principal components · Part 4
+## 19 · Feature analysis · Part 1
 
 1 core + 1 optional. Core budget: approximately 1.91667 minutes.
 
-[Core import](imports/18_Clustering_Part_4.xlsx) · [Optional import](imports/optional/18_Clustering_Part_4_optional.xlsx)
+[Core import](imports/18_Feature_Analysis_Part_1.xlsx) · [Optional import](imports/optional/18_Feature_Analysis_Part_1_optional.xlsx)
 
 ### L07-C08 · Core · Compare the variance retained by PCA directions
 
-**Placement:** [Before “Rotate the axis and see which direction wins”](../18_Clustering_Part_4/index.html#/pca-lab) · [Handout](../18_Clustering_Part_4/handout.html#chapter-pca-lab)  
+**Placement:** [Before “Rotate the axis and see which direction wins”](../18_Feature_Analysis_Part_1/index.html#/pca-lab) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-pca-lab)  
 **Time:** 115 seconds, including debrief.
 
 A centered dataset has variance 9 along feature 1, variance 1 along feature 2, and zero covariance. Project onto a unit direction. Which choice is the first principal component, and how much variance does it retain compared with the 45° direction?
@@ -1880,7 +1880,7 @@ With zero covariance, the variance along a unit direction is 9 times its squared
 
 ### L07-O02 · Optional · Separate overall explained variance from individual error
 
-**Placement:** [After “Turn stored scores back into an approximate observation”](../18_Clustering_Part_4/index.html#/reconstruct) · [Handout](../18_Clustering_Part_4/handout.html#chapter-reconstruct)  
+**Placement:** [After “Turn stored scores back into an approximate observation”](../18_Feature_Analysis_Part_1/index.html#/reconstruct) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-reconstruct)  
 **Time:** 105 seconds, including debrief.
 
 The PCA eigenvalues are 6, 3 and 1. You keep the first two components. A particular observation has a large score along the discarded third component. What can you say about variance retained overall and reconstruction for that observation?
@@ -1898,15 +1898,15 @@ The retained variance fraction is (6 + 3)/(6 + 3 + 1) = 90%. Reconstruction drop
 
 **Facilitation:** Ask students which coordinate in the principal-component system is missing from the reconstructed observation.
 
-## 20 · Clustering and principal components · Part 5
+## 20 · Feature analysis · Part 2
 
 2 core + 0 optional. Core budget: approximately 3.75 minutes.
 
-[Core import](imports/19_Clustering_Part_5.xlsx) · [Optional import](imports/optional/19_Clustering_Part_5_optional.xlsx)
+[Core import](imports/19_Feature_Analysis_Part_2.xlsx) · [Optional import](imports/optional/19_Feature_Analysis_Part_2_optional.xlsx)
 
 ### L07-C09 · Core · Predict a nearest-neighbor change after rescaling
 
-**Placement:** [After “Choose which geometry the model will see”](../19_Clustering_Part_5/index.html#/scaling) · [Handout](../19_Clustering_Part_5/handout.html#chapter-scaling)  
+**Placement:** [After “Choose which geometry the model will see”](../19_Feature_Analysis_Part_2/index.html#/scaling) · [Handout](../19_Feature_Analysis_Part_2/handout.html#chapter-scaling)  
 **Time:** 105 seconds, including debrief.
 
 From the query point (0, 0), compare A = (9, 1) and B = (2, 4) using Euclidean distance. Now divide feature 1 by 10 for every point and leave feature 2 unchanged. Which point is nearer before and after the change?
@@ -1926,7 +1926,7 @@ Before scaling, the squared distances to A and B are 82 and 20. After scaling, t
 
 ### L07-C10 · Core · Design a check for an unsupervised result
 
-**Placement:** [After “Different transformations answer different questions”](../19_Clustering_Part_5/index.html#/summary) · [Handout](../19_Clustering_Part_5/handout.html#chapter-summary)  
+**Placement:** [After “Different transformations answer different questions”](../19_Feature_Analysis_Part_2/index.html#/summary) · [Handout](../19_Feature_Analysis_Part_2/handout.html#chapter-summary)  
 **Time:** 120 seconds, including debrief.
 
 A factory clusters machine readings to help technicians choose inspection routines. With raw features, the groups mostly differ in temperature. After standardization, they mostly differ in vibration. Propose one check that could help decide which grouping is more useful, and state what result would favor one grouping over the other.

@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-25",
+  "date": "2026-12-01",
   "questions": 92,
   "core": 68,
   "optional": 24,
@@ -102,33 +102,33 @@
       "slides": 25
     },
     "15_Classification_Part_5": {
-      "slides_sha256": "ce09b8131cde510cd263cd1216bd1ea78dd7a67bfbebc3cd2d113450924172db",
-      "handout_sha256": "8194e2ff2d9fe83d2017434612b5d1f8419416442261da3840a0949e9b7531c3",
+      "slides_sha256": "f09c9def9ece3769e9863f04ab6f643718aceea5580db6e8a0910dbd527eacd1",
+      "handout_sha256": "0fcebd25f31251dc1bffd6fd6d614e63504c3335ba9e49ba7fd88488c37f1650",
       "slides": 29
     },
     "15_Clustering_Part_1": {
-      "slides_sha256": "a8b035cec6a14ea24836c98c522ac2528a4fd80f8636eb0ef667accc5ec907a8",
-      "handout_sha256": "711661803b8e551a637cc1e9f61445a16aca69fd65c69265580a55bd051ff8e7",
+      "slides_sha256": "f37df6e3a549e8d7aee54b0cb413f8591f9b5c1d497a43c66539d4375a18a443",
+      "handout_sha256": "6e1c7f0913c473380072426b2aea345768b73aac57c6d9c439c349dd1d2b89b4",
       "slides": 36
     },
     "16_Clustering_Part_2": {
-      "slides_sha256": "06810f99079f76826e036f529f5fbccafc6c4a4c308c8707d38efa83d673b7fd",
-      "handout_sha256": "1bdde1579350ce8766d09cc1d217957dd50394d5c40220d365d751abecf21966",
-      "slides": 31
+      "slides_sha256": "63d3df782a2bc22817c68d6a36909a73337583264f30183831197e978bdba107",
+      "handout_sha256": "7bc0d1ea81724f4f4041d28a2a6513e5298c5d3b3fd055344c0619af3f7fc096",
+      "slides": 33
     },
     "17_Clustering_Part_3": {
-      "slides_sha256": "d44af2f2ba28146d53fd99ad60c96d8b989f794ccad8801fe4dc7e70aeacf654",
-      "handout_sha256": "6c167167a9a0c1ca855f43005273e20e4290d03a9038ac2ed0d991c96a105197",
+      "slides_sha256": "f034249ee48eb4e7c11a32bc979d043d1b0a01223ddffcdd799ffd5e71e63eb8",
+      "handout_sha256": "d8cb288d412b9b5e2e9c88312c9e70c11f96a9edf834d2e2c2e2e100fa44a83b",
+      "slides": 37
+    },
+    "18_Feature_Analysis_Part_1": {
+      "slides_sha256": "5928b9392785ca8de6e7ed5956ebc76a30f98ef48c374dd6f74c385f68c75c75",
+      "handout_sha256": "99e3bed2c51a4f0644b8f59de4e76fa5e2d8f38086cecad6f7f76abed3249d55",
       "slides": 27
     },
-    "18_Clustering_Part_4": {
-      "slides_sha256": "756cc9dd0073d4c02dd7e1f38d38242f669d979c98d373cc0742d1408166d4e4",
-      "handout_sha256": "f9325f59e9cdd0326227a006c02c2c082f4deeb9742c172dbd2aaf1273ea304e",
-      "slides": 27
-    },
-    "19_Clustering_Part_5": {
-      "slides_sha256": "e1f363ed5366da8aa87d64e6c3718140cf0e60a1e666ca6ee40ade7da92ba00f",
-      "handout_sha256": "83b609c6703f75e345b5a30ffec1ad5ee947b015c836977ba55b7f18218e7eb6",
+    "19_Feature_Analysis_Part_2": {
+      "slides_sha256": "080184bb9a5be6239efb8a963dbadf0f84e3adc25ca018f0a88a13bee3f4656b",
+      "handout_sha256": "9ada53ed29be2042ff907f7ba17a6bcc998b55878a6ceb4df7ea45734c64175d",
       "slides": 28
     }
   },

@@ -26,12 +26,11 @@ WALKTHROUGHS = {
         ("Turn the product into a sum",
          MIXTURE_ESTIMATE + rf"\sum_{{i=1}}^n\ln\left({ROW_LIKELIHOOD}\right)",
          "The log of a product is the sum of the logs. Now every observation contributes one term. We also avoid having to multiply many tiny density values together."),
-        ("Substitute the density of one row",
-         ROW_LIKELIHOOD + r"=\sum_{k=1}^K\pi_k\mathcal N(x_i;\mu_k,\Sigma_k)",
-         "The cluster of row $i$ is hidden. Add the density contributions from all the clusters that could have generated $x_i$. Each contribution is weighted by its prior."),
-        ("Keep this sum inside the log",
+        ("Substitute the mixture density inside the log",
          MIXTURE_ESTIMATE + MIXTURE_LOG_LIKELIHOOD,
-         "For one row, first add its cluster contributions, then take the log of that total. Repeat for every row and add their log densities."),
+         f"Replace ${ROW_LIKELIHOOD}$ from the previous step with the mixture density at $x_i$. "
+         "Since the cluster is hidden, add the Gaussian densities from all $K$ clusters, each weighted by its prior. "
+         "Take the log of that total for each observation, then add the results."),
         ("Require valid probabilities",
          r"\text{subject to }\quad\pi_k\geq 0\quad(k=1,\ldots,K),\qquad\sum_{k=1}^K\pi_k=1",
          "Maximize the objective subject to these constraints. Each prior is a probability, and the clusters together must account for all the membership before seeing a point."),
@@ -149,11 +148,18 @@ def mixture_demo(key):
         '<li class="gmm-green">Evidence (sum)</li></ul>'
     )
     details = (
-        '<dl class="gmm-calculation">'
-        '<dt class="gmm-green">Evidence at the dashed line</dt><dd data-gmm-result></dd>'
-        '<dt class="gmm-blue">Posterior for cluster 1</dt><dd data-gmm-result></dd>'
-        '<dt class="gmm-orange">Posterior for cluster 2</dt><dd data-gmm-result></dd>'
-        '</dl>'
+        '<div class="gmm-calculation" aria-label="Posterior calculation">'
+        '<div class="gmm-calculation-step">'
+        '<h3>Weighted densities at <span data-gmm-observation></span></h3>'
+        '<p>Prior × Gaussian density (likelihood)</p>'
+        '<dl><div class="gmm-blue"><dt>Cluster 1</dt><dd data-gmm-result="weighted1"></dd></div>'
+        '<div class="gmm-orange"><dt>Cluster 2</dt><dd data-gmm-result="weighted2"></dd></div></dl></div>'
+        '<div class="gmm-calculation-step gmm-green"><h3>Evidence</h3>'
+        '<p>Add the two weighted densities</p><output data-gmm-result="evidence"></output></div>'
+        '<div class="gmm-calculation-step">'
+        '<h3>Posterior probabilities</h3><p>Weighted density ÷ evidence</p>'
+        '<dl><div class="gmm-blue"><dt>Cluster 1</dt><dd data-gmm-result="posterior1"></dd></div>'
+        '<div class="gmm-orange"><dt>Cluster 2</dt><dd data-gmm-result="posterior2"></dd></div></dl></div></div>'
         if inspect else ""
     )
     return (
@@ -163,6 +169,34 @@ def mixture_demo(key):
         '<p>Both variances are fixed at 1. <span data-gmm-prior></span></p></div>'
         f'<div class="gmm-controls">{inputs}</div>'
         f'<div class="gmm-panel">{details}<figure>{plot}{legend}</figure></div></div>'
+    )
+
+
+def gaussian_density_demo():
+    x_ticks = "".join(
+        f'<text class="density-mini-x" x="{58 + 48*(x+5)}" y="188">{x}</text>'
+        for x in (-4, -2, 0, 2, 4)
+    )
+    grid = "".join(
+        f'<path class="density-mini-gridline" d="M58 {170 - 220*value:g}H538"/>'
+        f'<text class="density-mini-y" x="48" y="{175 - 220*value:g}">{value:.1f}</text>'
+        for value in (0, .2, .4, .6)
+    )
+    return (
+        '<figure class="lesson-example gaussian-density-demo" data-gaussian-density-demo data-no-slide-wheel>'
+        '<figcaption><strong>Density at the selected point</strong><output data-gaussian-height></output></figcaption>'
+        '<svg class="example-plot density-mini" viewBox="0 0 576 219" role="img" aria-label="One-dimensional Gaussian and its density at the selected point">'
+        '<path class="plot-axis" d="M58 38V170H538"/>'
+        '<text class="density-mini-title" x="58" y="25">Density</text>'
+        + grid + x_ticks + '<text class="density-mini-x" x="298" y="211">Feature value x</text>'
+        '<polyline class="density-mini-curve"/>'
+        '<path class="density-mini-guide"/><circle class="density-mini-point" r="5"/>'
+        '</svg><div class="gaussian-density-controls">'
+        '<label><span>Point x</span><output></output>'
+        '<input type="range" min="-4.5" max="4.5" step="0.1" value="1" aria-label="Point x" data-gaussian-x></label>'
+        '<label><span>Variance σ²</span><output></output>'
+        '<input type="range" min="0.5" max="4" step="0.1" value="1" aria-label="Variance" data-gaussian-variance></label>'
+        '</div><p>Mean fixed at 0. The blue marker shows the curve’s height at x.</p></figure>'
     )
 
 
@@ -363,7 +397,55 @@ def weighted_update_reference(equation):
     return f'<div class="weighted-reference" role="group" aria-label="Reference formulas">{cards}</div>'
 
 
-def weighted(w, equation):
+def weighted_gaussian_plot(observations, weights, mean, variance, prior):
+    sigma = sqrt(variance)
+
+    def xy(x, density=0):
+        return 84 + 50 * (x + 5), 226 - 825 * density
+
+    curve = []
+    for i in range(141):
+        x = -5 + i / 10
+        density = prior * exp(-.5 * ((x - mean) / sigma)**2) / (sigma * sqrt(2 * pi))
+        plot_x, plot_y = xy(x, density)
+        curve.append(f"{plot_x:.2f},{plot_y:.2f}")
+    peak_x, peak_y = xy(mean, prior / (sigma * sqrt(2 * pi)))
+    left_x, _ = xy(mean - sigma)
+    right_x, _ = xy(mean + sigma)
+    ticks = "".join(
+        f'<text class="weighted-axis-label" x="{xy(x)[0]:g}" y="253">{x}</text>'
+        for x in (-4, -2, 6, 8)
+    )
+    grid = "".join(
+        f'<path class="weighted-gridline" d="M84 {xy(0, density)[1]:g}H784"/>'
+        f'<text class="weighted-y-tick" x="75" y="{xy(0, density)[1]+5:g}">{density:.1f}</text>'
+        for density in (0, .1, .2)
+    )
+    points = "".join(
+        f'<circle class="weighted-observation" cx="{xy(x)[0]:g}" cy="226" r="5"/>'
+        f'<text class="weighted-axis-label" x="{xy(x)[0]:g}" y="253">x{subscript} = {x}</text>'
+        f'<text class="weighted-membership" x="{xy(x)[0]:g}" y="275">p{subscript}ₖ = {weight:.0%}</text>'
+        for x, weight, subscript in zip(observations, weights, ("₁", "₂", "₃"), strict=True)
+    )
+    curve_points = " ".join(curve)
+    description = (f"Prior-weighted Gaussian. Mean {fmt(mean)}, variance {fmt(variance)}, "
+                   f"and prior {prior:.1%}. The orange bar extends one standard deviation on each side of the mean.")
+    return (
+        f'<svg class="example-plot weighted-gaussian" viewBox="0 0 810 310" role="img" aria-label="{escape(description, quote=True)}">'
+        f'<path class="plot-axis" d="M84 32V226H784"/>{grid}{ticks}'
+        '<text class="weighted-axis-title" x="84" y="23">Weighted density</text>'
+        '<text class="weighted-axis-label" x="434" y="303">Feature value x</text>'
+        f'<polygon class="weighted-area" points="84,226 {curve_points} 784,226"/>'
+        f'<polyline class="curve-2" points="{curve_points}"/>'
+        f'<path class="weighted-mean" d="M{peak_x:g} {peak_y:g}V226"/>'
+        f'<circle class="dot-0" cx="{peak_x:g}" cy="{peak_y:g}" r="5"/>'
+        f'<path class="weighted-spread" d="M{left_x:g} 195v12m0 -6H{right_x:g}m0 -6v12"/>'
+        f'<text class="weighted-spread-label" x="{peak_x:g}" y="190">Mean ± 1 standard deviation</text>'
+        f'{points}</svg>'
+    )
+
+
+def weighted(w):
     observations = (0, 2, 4)
     weights = (.9, .5, w)
     count = sum(weights)
@@ -371,25 +453,26 @@ def weighted(w, equation):
     mu = weighted_sum / count
     variance = sum(weight * (x - mu)**2 for x, weight in zip(observations, weights, strict=True)) / count
     prior = count / len(observations)
-    terms = "+".join(
-        rf"\underbrace{{{fmt(weight)}}}_{{x_{i}={x}}}"
-        for i, (x, weight) in enumerate(zip(observations, weights, strict=True), 1)
-    )
-    formula = equation(rf"\sum_{{i=1}}^{{{len(observations)}}}p_{{ik}}={terms}={fmt(count)}")
     results = "".join(
-        f'<div><dt>{label}</dt><dd>{fmt(value)}</dd></div>'
-        for label, value in (("Mean", mu), ("Variance", variance), ("Prior", prior))
+        f'<div class="gmm-{color}"><dt>{label}</dt><dd>{value}</dd><dd class="weighted-legend">{detail}</dd></div>'
+        for color, label, value, detail in (
+            ("blue", "Mean", fmt(mu), "Blue line marks the center"),
+            ("orange", "Variance", fmt(variance), f"Standard deviation = {fmt(sqrt(variance))}"),
+            ("green", "Prior", f"{prior:.1%}", "Area under the full weighted curve"),
+        )
     )
-    marks = [(x, f'{x} (weight {fmt(weight)})', 0, 93) for x, weight in zip(observations, weights, strict=True)]
-    plot = axis([*marks, (mu, 'Updated mean', 1, 56)], (0, 4))
+    plot = weighted_gaussian_plot(observations, weights, mu, variance, prior)
     return (
-        "Effective count", "Add the membership weights. A weight of 0.5 counts as half an observation in this cluster.", plot,
-        f'<div class="weighted-count">{formula}</div><dl class="weighted-results">{results}</dl>',
+        "Fitted Gaussian for cluster k",
+        "The curve shows this cluster’s contribution to the mixture.",
+        plot, f'<dl class="weighted-results">{results}</dl>',
     )
 
 
-def weighted_update_example(equation):
-    return states("Change membership p₃ₖ for x₃ = 4", [.1, .3, .5, .7, .9], lambda w: weighted(w, equation))
+def weighted_update_example():
+    return "Change membership p₃ₖ for x₃ = 4", [
+        (f"{w:.0%}", *weighted(w)) for w in (.1, .3, .5, .7, .9)
+    ]
 
 
 LINKAGE_GROUPS = ((0, 2), (5, 9))
@@ -627,6 +710,54 @@ def next_merge_example():
     return "Linkage rule", views
 
 
+
+def voronoi_markup():
+    horizontal = "".join(
+        f'<path class="concept-gridline" d="M62 {332-50*tick}H562"/>'
+        for tick in range(1, 6)
+    )
+    vertical = "".join(
+        f'<path class="concept-gridline" d="M{62+50*tick} 32V332"/>'
+        for tick in range(1, 10)
+    )
+    x_ticks = "".join(
+        f'<text class="concept-hint" x="{62+50*tick}" y="354" text-anchor="middle">{tick}</text>'
+        for tick in range(0, 11, 2)
+    )
+    y_ticks = "".join(
+        f'<text class="concept-hint" x="48" y="{337-50*tick}" text-anchor="end">{tick}</text>'
+        for tick in range(2, 7, 2)
+    )
+    axes = ('<path class="concept-axis" d="M62 32V332H562"/>'
+            '<text class="concept-hint" x="312" y="376" text-anchor="middle">Feature 1</text>'
+            '<text class="concept-hint" transform="translate(24 182) rotate(-90)" text-anchor="middle">Feature 2</text>')
+    cells = "".join(f'<polygon data-voronoi-cell class="voronoi-color-{i}"/>' for i in range(1, 4))
+    guides = "".join(f'<line data-voronoi-guide class="voronoi-color-{i}"/>' for i in range(1, 4))
+    centers = "".join(
+        f'<g data-voronoi-marker="{i}" class="voronoi-color-{i}" role="group" tabindex="0">'
+        f'<circle r="13"/><text y="5" text-anchor="middle">{i}</text></g>'
+        for i in range(1, 4)
+    )
+    distances = "".join(
+        f'<div data-voronoi-distance class="voronoi-color-{i}">'
+        f'<dt><i aria-hidden="true"></i>Centroid {i}</dt><dd></dd></div>'
+        for i in range(1, 4)
+    )
+    return (
+        '<div class="lesson-example voronoi-demo" data-voronoi data-no-slide-wheel>'
+        '<div class="voronoi-layout">'
+        '<svg class="concept-plot" viewBox="0 0 624 388" role="group" aria-label="Interactive Voronoi diagram" data-prevent-swipe>'
+        '<rect x="62" y="32" width="500" height="300" class="voronoi-area"/>'
+        + cells + horizontal + vertical + axes + x_ticks + y_ticks + guides + centers
+        + '<g data-voronoi-marker="0" role="group" tabindex="0"><path d="M0 -9L9 0 0 9-9 0Z"/></g></svg>'
+        '<div class="voronoi-readout"><p>Drag the white diamond across a boundary to see its cluster change. Move a centroid to redraw the cells.</p>'
+        '<div class="voronoi-result" aria-live="polite"><span data-voronoi-point></span><strong data-voronoi-result></strong></div>'
+        '<p class="voronoi-distance-label">Distance from the point</p><dl class="voronoi-distances" aria-label="Distances from the point">' + distances + '</dl>'
+        '<div class="example-toolbar voronoi-actions"><button type="button" data-voronoi-tie>Show a boundary tie</button>'
+        '<button type="button" data-voronoi-reset>Reset</button></div></div></div></div>'
+    )
+
+
 def linkage_diagram(key, labels=False):
     left, right = LINKAGE_GROUPS
     pairs = [(a, b) for a in left for b in right]
@@ -722,15 +853,16 @@ def total_probability(equation):
             f'<div class="probability-bar" aria-hidden="true" style="--short-song-rate:{rate}%"><span></span></div>'
             f'{equation(rf"{songs}\times{rate / 100:g}={count}")}</article>'
         )
-    worked = equation(rf"\frac{{{counts[0]}+{counts[1]}}}{{100}}=\frac{{{sum(counts)}}}{{100}}={sum(counts)}\%")
-    general = equation(r"\mathbb P(E)=\sum_{k=1}^K\mathbb P(E\mid Y=k)\,\mathbb P(Y=k)")
+    worked = equation(rf"\mathbb P(E)=\frac{{{counts[0]}+{counts[1]}}}{{100}}=\frac{{{sum(counts)}}}{{100}}={sum(counts)}\%")
+    general = equation(r"\mathbb P(E)=\sum_{k=1}^K\mathbb P(Y=k)\,\mathbb P(E\mid Y=k)")
     return (
         '<div class="total-probability">'
         '<p class="probability-question">Pick a song at random from a 100-song playlist. Each is labeled pop or rock. '
         'What’s the chance it runs under three minutes?</p>'
         + concept_grid(*routes)
-        + f'<div class="probability-result"><div><p>Add the short songs from both genres</p>{worked}</div>'
-        f'<div><p>In general, weight each group’s rate by its share</p>{general}'
+        + '<div class="probability-result"><div class="probability-overall">'
+        f'<h3>Chance a random song is under three minutes</h3>{worked}</div>'
+        f'<div><p>Multiply each genre’s share by its short-song rate, then add</p>{general}'
         '<p><var>E</var> means the song is under three minutes. <var>Y</var> is its genre.</p></div></div></div>'
     )
 
@@ -1062,6 +1194,23 @@ def one_hot_example(equation):
 
 
 def lesson_visual(key, equation):
+    if key == "lagrange-budget":
+        return (
+            equation(r"\mathcal L(x,y,\lambda)=\text{total benefit}(x,y)-\lambda(x+y-100)")
+            + concept_grid(
+                concept_card(
+                    "Spend exactly €100",
+                    "Giving either project one more euro means taking a euro from the other. "
+                    "Setting the derivative with respect to λ to zero gives x + y = 100.",
+                ),
+                concept_card(
+                    "Find the best split",
+                    "If one more euro brings €3 of benefit in A and €5 in B, moving a euro from A to B gains about €2. "
+                    "If both projects receive funding at the best split, their benefit from one more euro is the same. "
+                    "The derivatives with respect to x and y set both of these benefits equal to λ.",
+                ),
+            )
+        )
     if key == "linkage-overview":
         return linkage_overview()
     if key == "total-probability":

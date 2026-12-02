@@ -97,31 +97,31 @@
     {
       "number": 16,
       "pack": "15_Clustering_Part_1",
-      "title": "Clustering and principal components · Part 1",
+      "title": "Clustering · Part 1",
       "subtitle": "K-Means"
     },
     {
       "number": 17,
       "pack": "16_Clustering_Part_2",
-      "title": "Clustering and principal components · Part 2",
+      "title": "Clustering · Part 2",
       "subtitle": "Gaussian Mixture Clustering"
     },
     {
       "number": 18,
       "pack": "17_Clustering_Part_3",
-      "title": "Clustering and principal components · Part 3",
-      "subtitle": "Hierarchical clustering"
+      "title": "Clustering · Part 3",
+      "subtitle": "Expectation–Maximization and Hierarchical Clustering"
     },
     {
       "number": 19,
-      "pack": "18_Clustering_Part_4",
-      "title": "Clustering and principal components · Part 4",
+      "pack": "18_Feature_Analysis_Part_1",
+      "title": "Feature analysis · Part 1",
       "subtitle": "Feature analysis: principal components"
     },
     {
       "number": 20,
-      "pack": "19_Clustering_Part_5",
-      "title": "Clustering and principal components · Part 5",
+      "pack": "19_Feature_Analysis_Part_2",
+      "title": "Feature analysis · Part 2",
       "subtitle": "PCA for Preprocessing"
     }
   ],
@@ -2330,19 +2330,19 @@
       "type": "MCQ",
       "slide": "hierarchy-lab",
       "when": "before",
-      "purpose": "Predict how linkage changes the next merge",
-      "stem": "In agglomerative clustering on a line, 0 and 3 have just merged. The other clusters are the single points 7 and 12. Which pair of clusters merges next under single linkage, and which under complete linkage?",
-      "correct": "Single merges {0, 3} with {7}. Complete merges {7} with {12}.",
-      "explanation": "Between {0, 3} and {7}, the smallest distance is 4 and the largest is 7. Between {7} and {12}, both are 5. Therefore single linkage chooses distance 4 and complete linkage chooses distance 5. The remaining pair, {0, 3} and {12}, is farther under both rules.",
-      "misconception": "Using one representative point or a centroid when linkage uses pairwise distances.",
-      "activity": "Ask students to write the two cross-cluster distances to 7 before applying either linkage rule.",
+      "purpose": "Compare the next merge under three linkage rules",
+      "stem": "In hierarchical clustering, A and B have merged. The remaining clusters are {C} and {D}. The Euclidean distances are AC = 4.24, BC = 3.16, AD = 7.62, BD = 7.07 and CD = 4.00. Which clusters merge next under single, complete and average linkage?",
+      "correct": "Single and average merge {A, B} with {C}. Complete merges {C} with {D}.",
+      "explanation": "The distance from {A, B} to {C} is 3.16 under single linkage, 4.24 under complete linkage, and (4.24 + 3.16) / 2 = 3.70 under average linkage. In all three cases the distance from {C} to {D} is 4.00, and {A, B} is farther from {D}.",
+      "misconception": "Using the same point-to-point distance for a two-point cluster under every linkage rule.",
+      "activity": "Have students list the three candidate cluster pairs and compute the distance to {C} under each rule.",
       "seconds": 115,
       "pack": "17_Clustering_Part_3",
       "choices": [
-        "Both merge {0, 3} with {7}.",
-        "Single merges {0, 3} with {7}. Complete merges {7} with {12}.",
-        "Single merges {7} with {12}. Complete merges {0, 3} with {7}.",
-        "Both merge {7} with {12}."
+        "All three merge {A, B} with {C}.",
+        "Single and average merge {A, B} with {C}. Complete merges {C} with {D}.",
+        "Single merges {A, B} with {C}. Complete and average merge {C} with {D}.",
+        "All three merge {C} with {D}."
       ],
       "correct_index": 2,
       "audience": "First undergraduate introduction to AI and ML",
@@ -2363,7 +2363,7 @@
       "misconception": "Adding the variances without accounting for projection weights or trying to minimize the variance retained.",
       "activity": "Give students the 45° direction's two squared coordinates, 1/2 and 1/2, if they need a nudge.",
       "seconds": 115,
-      "pack": "18_Clustering_Part_4",
+      "pack": "18_Feature_Analysis_Part_1",
       "choices": [
         "Feature 1: it retains 9, compared with 5 along the diagonal.",
         "The 45° direction: it retains 10 because it combines both feature variances.",
@@ -2389,7 +2389,7 @@
       "misconception": "Assuming that changing a feature's scale preserves the ordering of distances.",
       "activity": "Use squared distances to rank the points. Ask which feature now accounts for most of B's distance.",
       "seconds": 105,
-      "pack": "19_Clustering_Part_5",
+      "pack": "19_Feature_Analysis_Part_2",
       "choices": [
         "A before, B after.",
         "B before, A after.",
@@ -2415,7 +2415,7 @@
       "misconception": "Assuming a grouping is useful because its clusters look compact or because standardization is a common default.",
       "activity": "Allow a brief peer discussion. Ask students to identify what they would measure and what outcome would change their choice.",
       "seconds": 120,
-      "pack": "19_Clustering_Part_5",
+      "pack": "19_Feature_Analysis_Part_2",
       "choices": [],
       "correct_index": null,
       "audience": "First undergraduate introduction to AI and ML",
@@ -2462,7 +2462,7 @@
       "misconception": "Treating overall explained variance as a reconstruction guarantee for each observation.",
       "activity": "Ask students which coordinate in the principal-component system is missing from the reconstructed observation.",
       "seconds": 105,
-      "pack": "18_Clustering_Part_4",
+      "pack": "18_Feature_Analysis_Part_1",
       "choices": [
         "You retain 2/3 of the variance, so its reconstruction must lose 1/3 of its squared length.",
         "You retain 90% of the variance, so its reconstruction must be accurate.",
@@ -2481,19 +2481,19 @@
       "type": "MCQ",
       "slide": "hierarchy-limits",
       "when": "after",
-      "purpose": "Interpret connectedness under single linkage",
-      "stem": "Use single linkage on four points on a line at 0, 2, 4 and 6. Cut the dendrogram at height 2.1. What groups do you get, and what does that tell you about the distances between points within a group?",
-      "correct": "One group. Neighboring points form a chain, even though the endpoints are 6 units apart.",
-      "explanation": "Adjacent pairs are each 2 units apart, so the four points are connected at the cut. In single linkage a chain is enough. The largest within-cluster pairwise distance can exceed the cut height.",
-      "misconception": "Interpreting a single-linkage cut as a bound on every within-cluster distance.",
-      "activity": "Ask students to sketch three short links along the line and compare that with the distance from the first to the last point.",
+      "purpose": "Compare fixed-height cuts with a fixed cluster count",
+      "stem": "Two dendrograms for the same four points have merge heights (1, 2, 6) and (1, 4, 6). A cut includes all merges at or below its height. How many clusters does each tree give at height 3, and which cut gives two clusters in both?",
+      "correct": "At 3, the first gives two and the second gives three. A cut at 4.5 gives two in both.",
+      "explanation": "Start with four singleton clusters. At height 3 the first tree has completed two merges and the second has completed one, so they have two and three clusters respectively. At height 4.5 both have completed their first two merges. Equal cluster counts alone do not tell us whether the memberships match.",
+      "misconception": "Assuming that the same cut height produces the same number of clusters in two dendrograms.",
+      "activity": "Ask students to count the completed merges in each tree and subtract from four.",
       "seconds": 105,
       "pack": "17_Clustering_Part_3",
       "choices": [
-        "Two groups, {0, 2} and {4, 6}, because each pair is 2 units apart.",
-        "Four singletons, because the distance from 0 to 6 exceeds the cut height.",
-        "One group, which means every pair is at most 2.1 units apart.",
-        "One group. Neighboring points form a chain, even though the endpoints are 6 units apart."
+        "At 3, both trees give two clusters. A cut at 2.5 gives two in both.",
+        "At 3, the first gives three and the second gives two. A cut at 4.5 gives two in both.",
+        "At 3, the first gives two and the second gives three. A cut at 2.5 gives two in both.",
+        "At 3, the first gives two and the second gives three. A cut at 4.5 gives two in both."
       ],
       "correct_index": 4,
       "audience": "First undergraduate introduction to AI and ML",
@@ -2501,8 +2501,8 @@
       "original_lecture": 7
     }
   ],
-  "revised": "2026-11-25",
+  "revised": "2026-12-01",
   "audience": "Bachelor course; first introduction to AI and ML",
-  "revision": "All 92 questions target introductory undergraduate teaching. History Part 2 was revised on 6 October 2026 to emphasize causal reasoning, cross-era synthesis and transfer rather than definition recall. Stable IDs and event URLs are preserved. Search Part 1 was revised on 12 October 2026 with queue/stack traces, competing objectives, IDS guarantees and cycle-versus-duplicate reasoning; before-topic rules are explicit. Search Part 2 was revised on 12 October 2026 with frontier-score comparisons, reopening, incumbent equality, relaxed-bound reasoning and a lecture-specific synthesis response. CSP Parts 1 and 2 revised on 17 October 2026: partial scopes, pruning traces, propagation fixed points, local versus global consistency, independent split branches, conflict scoring, annealing decisions and solver evidence. Classification Part 3 revised on 14 November 2026 with threshold comparisons, a numerical perceptron update, reasoning about the final weights after a pass, and an XOR score argument. Clustering Parts 1 through 5 revised on 25 November 2026 to emphasize numerical traces, comparison of model results, and task-specific validation.",
-  "organization": "20 lectures. Classification and clustering each have five parts. Original question IDs are stable identifiers and do not encode the current lecture numbers."
+  "revision": "All 92 questions target introductory undergraduate teaching. History Part 2 was revised on 6 October 2026 to emphasize causal reasoning, cross-era synthesis and transfer rather than definition recall. Stable IDs and event URLs are preserved. Search Part 1 was revised on 12 October 2026 with queue/stack traces, competing objectives, IDS guarantees and cycle-versus-duplicate reasoning; before-topic rules are explicit. Search Part 2 was revised on 12 October 2026 with frontier-score comparisons, reopening, incumbent equality, relaxed-bound reasoning and a lecture-specific synthesis response. CSP Parts 1 and 2 revised on 17 October 2026: partial scopes, pruning traces, propagation fixed points, local versus global consistency, independent split branches, conflict scoring, annealing decisions and solver evidence. Classification Part 3 revised on 14 November 2026 with threshold comparisons, a numerical perceptron update, reasoning about the final weights after a pass, and an XOR score argument. Clustering Parts 1 through 5 revised on 25 November 2026 to emphasize numerical traces, comparison of model results, and task-specific validation. Clustering Part 3 questions now compare three linkage rules and distinguish a fixed-height cut from a fixed cluster count.",
+  "organization": "20 lectures. Classification has five parts, Clustering has three parts, and Feature analysis has two parts. Original question IDs are stable identifiers and do not encode the current lecture numbers."
 }

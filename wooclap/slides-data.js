@@ -1540,14 +1540,14 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "hierarchy-lab",
           "when": "before",
-          "purpose": "Predict how linkage changes the next merge",
-          "stem": "In agglomerative clustering on a line, 0 and 3 have just merged. The other clusters are the single points 7 and 12. Which pair of clusters merges next under single linkage, and which under complete linkage?",
+          "purpose": "Compare the next merge under three linkage rules",
+          "stem": "In hierarchical clustering, A and B have merged. The remaining clusters are {C} and {D}. The Euclidean distances are AC = 4.24, BC = 3.16, AD = 7.62, BD = 7.07 and CD = 4.00. Which clusters merge next under single, complete and average linkage?",
           "seconds": 115,
           "choices": [
-            "Both merge {0, 3} with {7}.",
-            "Single merges {0, 3} with {7}. Complete merges {7} with {12}.",
-            "Single merges {7} with {12}. Complete merges {0, 3} with {7}.",
-            "Both merge {7} with {12}."
+            "All three merge {A, B} with {C}.",
+            "Single and average merge {A, B} with {C}. Complete merges {C} with {D}.",
+            "Single merges {A, B} with {C}. Complete and average merge {C} with {D}.",
+            "All three merge {C} with {D}."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b7b"
         },
@@ -1557,21 +1557,21 @@ window.AIML_WOOCLAP = {
           "type": "MCQ",
           "slide": "hierarchy-limits",
           "when": "after",
-          "purpose": "Interpret connectedness under single linkage",
-          "stem": "Use single linkage on four points on a line at 0, 2, 4 and 6. Cut the dendrogram at height 2.1. What groups do you get, and what does that tell you about the distances between points within a group?",
+          "purpose": "Compare fixed-height cuts with a fixed cluster count",
+          "stem": "Two dendrograms for the same four points have merge heights (1, 2, 6) and (1, 4, 6). A cut includes all merges at or below its height. How many clusters does each tree give at height 3, and which cut gives two clusters in both?",
           "seconds": 105,
           "choices": [
-            "Two groups, {0, 2} and {4, 6}, because each pair is 2 units apart.",
-            "Four singletons, because the distance from 0 to 6 exceeds the cut height.",
-            "One group, which means every pair is at most 2.1 units apart.",
-            "One group. Neighboring points form a chain, even though the endpoints are 6 units apart."
+            "At 3, both trees give two clusters. A cut at 2.5 gives two in both.",
+            "At 3, the first gives three and the second gives two. A cut at 4.5 gives two in both.",
+            "At 3, the first gives two and the second gives three. A cut at 2.5 gives two in both.",
+            "At 3, the first gives two and the second gives three. A cut at 4.5 gives two in both."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa121"
         }
       ]
     },
     {
-      "pack": "18_Clustering_Part_4",
+      "pack": "18_Feature_Analysis_Part_1",
       "eventCode": "IZOXLUG",
       "questions": [
         {
@@ -1611,7 +1611,7 @@ window.AIML_WOOCLAP = {
       ]
     },
     {
-      "pack": "19_Clustering_Part_5",
+      "pack": "19_Feature_Analysis_Part_2",
       "eventCode": "IZOXLUG",
       "questions": [
         {

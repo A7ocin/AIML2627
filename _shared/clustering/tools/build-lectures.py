@@ -18,6 +18,7 @@ EXAMPLES_MODULE = import_module("lecture-examples")
 EXAMPLES = EXAMPLES_MODULE.examples()
 COURSE = Path(__file__).resolve().parents[3]
 SHARED = "../_shared/clustering"
+LEGACY_FEATURE_FOLDERS = {4: "18_Clustering_Part_4", 5: "19_Clustering_Part_5"}
 QUESTION_PARTS = [
     ("L07-C01", "L07-C02", "L07-C03", "L07-C04", "L07-O01"),
     ("L07-C05", "L07-C06"),
@@ -44,6 +45,29 @@ FORMULA_BUILDS = {
     "silhouette-coefficient": ("clauses", ("Average the scores for one K",
                                            "Find the highest average")),
 }
+FORMULA_LABELS = {
+    "gaussian": r"$p_{X\mid Y}(x\mid k)$ = likelihood",
+    "mixture-prior": r"$p_Y(k)=\pi_k$ = prior",
+    "mixture": r"$p_X(x)$ = evidence",
+    "posterior": r"$p_{Y\mid X}(k\mid x)$ = posterior",
+}
+BAYES_HIGHLIGHTS = {
+    "posterior-preview": "posterior",
+    "gaussian": "likelihood",
+    "mixture-prior": "prior",
+    "mixture": "evidence",
+    "posterior": "posterior",
+}
+BAYES_TERMS = (
+    ("Posterior", r"$p_{Y\mid X}(y\mid x)$",
+     "Chance that this point came from cluster $y$ after we see its features $x$."),
+    ("Likelihood", r"$p_{X\mid Y}(x\mid y)$",
+     "How densely points from cluster $y$ fall near $x$."),
+    ("Prior", r"$p_Y(y)$",
+     "Chance that a random point came from cluster $y$ before we see its features."),
+    ("Evidence", r"$p_X(x)$",
+     "Density of the whole mixture at $x$. Add each cluster’s density weighted by its prior."),
+)
 POSTERIOR_NOTATION = (
     ("Cluster indices",
      "$k$ is the cluster we are asking about. Keep it fixed in the numerator.",
@@ -62,7 +86,7 @@ INTERACTIVE_VISUALS = {
                           "Combine both averages into one score"),
 }
 SWEEP_SLIDERS = {
-    "mean", "assignment", "merge-count", "cut", "projection", "minmax",
+    "mean", "assignment", "weighted", "merge-count", "cut", "projection", "minmax",
     "outlier", "standardize", "small-eigenvalue",
 }
 TAKEAWAYS = (
@@ -89,7 +113,9 @@ READING = (
 
 
 def folder(part):
-    return f"{part + 14:02d}_Clustering_Part_{part}"
+    if part <= 3:
+        return f"{part + 14:02d}_Clustering_Part_{part}"
+    return f"{part + 14:02d}_Feature_Analysis_Part_{part - 3}"
 
 
 def category_and_part(part):
@@ -147,26 +173,87 @@ def math(source, display="inline"):
     rendered = re.sub(r'<mi mathvariant="(bold-italic|double-struck|script)">([^<]+)</mi>',
                       styled_math_letter, rendered)
     rendered = rendered.replace('<mi>&#x0007E;</mi>', '<mo>∼</mo>')
+    for accent in ("gaussian-density", "bayes-active"):
+        rendered = rendered.replace(f'mathcolor="{accent}"', f'class="{accent}"')
     if "<mtext>\\" in rendered or "<mi>\\" in rendered:
         raise ValueError(f"Unrendered math command in {source}")
     return rendered
 
 
 def prose(value):
-    return "".join(math(piece) if index % 2 else escape(piece)
-                   for index, piece in enumerate(value.split("$")))
+    pieces = value.split("$")
+    for index, piece in enumerate(pieces):
+        if index % 2:
+            pieces[index] = math(piece)
+        else:
+            text = escape(piece)
+            text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+            pieces[index] = text.replace("&lt;br&gt;", "<br>")
+    return "".join(pieces)
 
 
-def equation(value):
-    return f'<div class="lesson-formula">{math(value, "block")}</div>' if value else ""
+def equation(value, label="", context=""):
+    if not value:
+        return ""
+    classes = "lesson-formula"
+    if context:
+        classes += " with-bayes-context"
+    footer = ""
+    if label:
+        classes += " with-label"
+        footer = f'<div class="formula-label">{prose(label)}</div>'
+    return f'<div class="{classes}">{context}{math(value, "block")}{footer}</div>'
 
 
-def posterior_notation():
+def bayes_context(highlight):
+    terms = {
+        "posterior": r"p_{Y\mid X}(k\mid x)",
+        "likelihood": r"p_{X\mid Y}(x\mid k)",
+        "prior": r"p_Y(k)",
+        "evidence": r"p_X(x)",
+    }
+    terms[highlight] = rf"\textcolor{{bayes-active}}{{{terms[highlight]}}}"
+    rule = rf"{terms['posterior']}=\frac{{{terms['likelihood']}\,{terms['prior']}}}{{{terms['evidence']}}}"
+    return (
+        f'<div class="bayes-context" role="group" aria-label="Bayes’ rule, highlighting the {highlight}">'
+        f'<span>Bayes’ rule</span>{math(rule, "block")}</div>'
+    )
+
+
+def lesson_equation(key, value):
+    if key == "bayes-mixture":
+        words = r"\text{Posterior}=\frac{\text{Likelihood}\,\times\,\text{Prior}}{\text{Evidence}}"
+        return (
+            '<div class="lesson-formula bayes-translation">'
+            f'<div><span>In symbols</span>{math(value, "block")}</div>'
+            f'<div><span>In words</span>{math(words, "block")}</div></div>'
+        )
+    context = bayes_context(BAYES_HIGHLIGHTS[key]) if key in BAYES_HIGHLIGHTS else ""
+    formula = equation(value, FORMULA_LABELS.get(key, ""), context)
+    if key == "gaussian":
+        return f'<div class="gaussian-equation-demo">{formula}{EXAMPLES_MODULE.gaussian_density_demo()}</div>'
+    return formula
+
+
+def notation_box(groups, modifier="", summary=""):
     columns = "".join(
         f'<div><h3>{escape(title)}</h3>' + "".join(f'<p>{prose(line)}</p>' for line in lines) + "</div>"
-        for title, *lines in POSTERIOR_NOTATION
+        for title, *lines in groups
     )
-    return f'<div class="lesson-note posterior-notation" role="group" aria-label="Notation">{columns}</div>'
+    footer = f'<p class="notation-summary">{prose(summary)}</p>' if summary else ""
+    return (
+        f'<div class="lesson-note posterior-notation{modifier}" role="group" aria-label="Notation">'
+        f'{columns}{footer}</div>'
+    )
+
+
+def equation_note(key, detail, handout=False):
+    if key == "bayes-mixture":
+        return notation_box(BAYES_TERMS, modifier=" bayes-notation", summary=detail)
+    if key == "posterior":
+        return notation_box(POSTERIOR_NOTATION)
+    classes = "" if handout else ' class="lesson-note"'
+    return f'<p{classes}>{prose(detail)}</p>'
 
 
 def staged_equation(value, mode, labels):
@@ -238,6 +325,8 @@ def walkthrough_markup(key, handout):
 
 
 def example_markup(key, handout=False):
+    if key == "voronoi":
+        return EXAMPLES_MODULE.voronoi_markup()
     if key in EXAMPLES_MODULE.GMM_PRESETS:
         return EXAMPLES_MODULE.mixture_demo(key)
     if key in EXAMPLES_MODULE.WALKTHROUGHS:
@@ -250,7 +339,7 @@ def example_markup(key, handout=False):
     elif key == "assignment":
         label, views = EXAMPLES_MODULE.assignment_example(equation)
     elif key == "weighted":
-        label, views = EXAMPLES_MODULE.weighted_update_example(equation)
+        label, views = EXAMPLES_MODULE.weighted_update_example()
     elif key == "first-merge":
         label, views = EXAMPLES_MODULE.first_merge_example(equation)
     else:
@@ -364,10 +453,10 @@ def migration(part, handout=False):
 
 def render_deck(part, title_text, intro, topics, slides):
     styles = [f"{SHARED}/lib/reveal/{name}.min.css" for name in ["reset", "reveal"]]
-    styles += [f"{SHARED}/css/{name}.css" for name in
+    styles += [f"{SHARED}/css/{name}.css" + ("?v=2" if part == 2 and name == "clustering" else "") for name in
                ["theme-base", "search", "regression", "classification", "classification2", "clustering"]]
     styles += ["../wooclap/slides-wooclap.css?v=1", "../course-parts.css?v=9",
-               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=10", 3: "?v=4"}.get(part, "")]
+               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=4"}.get(part, "")]
     lecture = part + 15
     label = f"AIML · Lecture {lecture} · {title(part)}"
     topics_html = "".join(f'<div><strong>{escape(t)}</strong></div>' for t in topics)
@@ -394,7 +483,7 @@ def render_deck(part, title_text, intro, topics, slides):
             classes = "lab-slide clustering-slide"
         elif extra.startswith("%"):
             content += example_markup(extra[1:])
-            if key in {"elbow-rule", "distortion-example", "em-rounds", "em-kmeans"} or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS:
+            if key in {"elbow-rule", "distortion-example", "em-rounds", "em-kmeans", "voronoi"} or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS:
                 content += f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide example-slide"
         elif extra.startswith("!"):
@@ -410,8 +499,8 @@ def render_deck(part, title_text, intro, topics, slides):
             if key in EXAMPLES_MODULE.LINKAGE_METHODS:
                 content += EXAMPLES_MODULE.linkage_worked(key, extra, equation)
             else:
-                content += staged_equation(extra, *build) if build else equation(extra)
-            content += posterior_notation() if key == "posterior" else f'<p class="lesson-note">{prose(detail)}</p>'
+                content += staged_equation(extra, *build) if build else lesson_equation(key, extra)
+            content += equation_note(key, detail)
             classes = "clustering-slide theory-slide"
         else:
             content += f'<p class="lesson-note">{prose(detail)}</p>'
@@ -430,20 +519,21 @@ def render_deck(part, title_text, intro, topics, slides):
                '<button data-nav="prev" aria-label="Previous slide">←</button>'
                '<button data-nav="overview" aria-label="Slide overview">Overview</button>'
                '<button data-nav="next" aria-label="Next slide">→</button></nav>')
-    examples_script = f"{SHARED}/js/lecture-examples.js" + {1: "?v=3", 2: "?v=1"}.get(part, "")
-    widget_versions = {1: {"engine": "?v=2", "widgets": "?v=2"}, 3: {"widgets": "?v=3"}}.get(part, {})
+    examples_script = f"{SHARED}/js/lecture-examples.js" + {1: "?v=3", 2: "?v=4"}.get(part, "")
+    widget_versions = {1: {"engine": "?v=2", "widgets": "?v=2"}, 2: {"widgets": "?v=5"}, 3: {"widgets": "?v=3"}}.get(part, {})
+    question_data_version = {3: 6, 4: 7, 5: 7}.get(part, 5)
     out.append(scripts(f"{SHARED}/lib/reveal/reveal.min.js", examples_script,
                        f"{SHARED}/lib/plotly.min.js",
                        *(f"{SHARED}/js/{name}.js" + widget_versions.get(name, "")
                          for name in ("course-data","models","engine","visuals","widgets")),
-                       "../wooclap/slides-data.js?v=6" if part == 3 else "../wooclap/slides-data.js?v=5", "../wooclap/slides-wooclap.js?v=1",
+                       f"../wooclap/slides-data.js?v={question_data_version}", "../wooclap/slides-wooclap.js?v=1",
                        "../course-parts.js?v=8", f"{SHARED}/js/deck.js"))
     out.append("</body></html>\n")
     return "\n".join(out)
 
 
 def render_handout(part, title_text, intro, slides):
-    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=10", 3: "?v=4"}.get(part, "")]
+    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=4"}.get(part, "")]
     contents = []
     chapters = []
     previous = None
@@ -457,13 +547,16 @@ def render_handout(part, title_text, intro, slides):
             printable = {
                 "data-lab":"04-data-lab", "source-animation":"10-source-animation", "kmeans-lab":"11-kmeans-lab",
                 "elbow-source":"15-elbow-source", "selection-lab":"19-selection-lab",
-                "gmm-lab":"28-gmm-lab", "dendrogram-source":"32-dendrogram-source",
+                "dendrogram-source":"32-dendrogram-source",
                 "hierarchy-lab":"35-hierarchy-lab", "aligned-lab":"38-aligned-lab",
                 "rotated-lab":"39-rotated-lab", "pca-lab":"43-pca-lab", "scale-source":"46-scale-source",
                 "preprocessing-lab":"48-preprocessing-lab",
             }
             image = (f'<img class="print-plot" src="{SHARED}/_review/{printable[key]}.png" '
                      f'alt="Static preview of the plot on this slide">' if key in printable else "")
+            if key == "gmm-lab":
+                image = (f'<img class="print-plot" src="{SHARED}/images/gmm-density-contours.png" '
+                         'alt="Three fitted Gaussian components, each with three nested density contours">')
             body = ('<div class="handout-lab"><button type="button" data-show-lab '
                     f'data-src="index.html?example={key}">Load interactive plot</button> '
                     f'<a href="index.html#/{key}">Open on its slide</a>{image}</div>')
@@ -474,8 +567,8 @@ def render_handout(part, title_text, intro, slides):
         elif key in EXAMPLES_MODULE.LINKAGE_METHODS:
             body = EXAMPLES_MODULE.linkage_worked(key, extra, equation)
         else:
-            body = equation(extra)
-        explanation = posterior_notation() if key == "posterior" else f'<p>{prose(detail)}</p>'
+            body = lesson_equation(key, extra)
+        explanation = equation_note(key, detail, handout=True)
         chapters.append(f'<section class="chapter" id="chapter-{key}" data-source-slide="{key}">'
                         f'<span class="chapter-topic">{escape(topic)}</span><h2>{prose(heading)}</h2>'
                         f'{render_lead(lead)}{body}{explanation}</section>')
@@ -501,8 +594,21 @@ def render_handout(part, title_text, intro, slides):
         *chapters, '<section class="chapter"><h2>What to remember</h2><ul>',
         *(f'<li>{escape(t)}</li>' for t in TAKEAWAYS[part-1]),
         '</ul></section>', course_links(part, handout=True), '</main></div>',
-        scripts(f"{SHARED}/js/lecture-examples.js" + ("?v=1" if part == 2 else "")), '</body></html>\n',
+        scripts(f"{SHARED}/js/lecture-examples.js" + ("?v=4" if part == 2 else "")), '</body></html>\n',
     ])
+
+
+def moved_page(part, filename, page_label):
+    destination = f"../{folder(part)}/{filename}"
+    label = escape(f"{title(part)} · {page_label}")
+    return (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        f'<title>{label}</title>\n'
+        f'<link rel="canonical" href="{destination}">\n'
+        f'<script>location.replace({dumps(destination)} + location.search + location.hash);</script>\n'
+        f'</head><body><p><a href="{destination}">Open {label}</a></p></body></html>\n'
+    )
 
 
 def records():
@@ -513,6 +619,10 @@ def records():
         write(Path(path) / "index.html", render_deck(part, subtitle, intro, topics, slides))
         write(Path(path) / "handout.html", render_handout(part, subtitle, intro, slides))
         write(Path(path) / "availability.js", "// Presence marker used by the course landing page.\n")
+        if part in LEGACY_FEATURE_FOLDERS:
+            old_path = Path(LEGACY_FEATURE_FOLDERS[part])
+            write(old_path / "index.html", moved_page(part, "index.html", "Slides"))
+            write(old_path / "handout.html", moved_page(part, "handout.html", "Handout"))
         category, number = category_and_part(part)
         result.append(dict(number=part+15, pack=path, source="07_Clustering", half=part,
                            category=category, part=number,
@@ -521,7 +631,7 @@ def records():
                            questions=[q for q in QUESTION_PARTS[part-1] if q not in DECK_QUESTION_EXCLUSIONS.get(part, ())],
                            slides=len(slides)+3+(part!=2)+(part==5),
                            chapters=len(slides)+1+(part==5),
-                           labs=sum(s["extra"].startswith(("@", "%"))
+                           labs=sum(s["key"] == "gaussian" or s["extra"].startswith(("@", "%"))
                                     or (s["extra"].startswith("!") and s["extra"][1:] in INTERACTIVE_VISUALS)
                                     for s in slides)))
     return result
