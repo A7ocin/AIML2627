@@ -1,6 +1,6 @@
 """Numerical examples rendered in the deck and companion handouts."""
 
-from math import cos, dist, exp, hypot, pi, radians, sin, sqrt
+from math import cos, dist, exp, hypot, log, pi, radians, sin, sqrt
 from html import escape
 from itertools import combinations
 
@@ -200,17 +200,40 @@ def gaussian_density_demo():
     )
 
 
+EM_OBSERVATIONS = (-3, -2, -1, .5, 2, 3)
+EM_INITIAL_COMPONENTS = ((-1.5, 2.25, .5), (1.5, 2.25, .5))
+
+
+def em_weighted_density(x, component):
+    mean, variance, prior = component
+    return prior * exp(-.5 * (x-mean)**2 / variance) / sqrt(2*pi*variance)
+
+
+def em_example_rounds():
+    components = EM_INITIAL_COMPONENTS
+    for _ in range(4):
+        memberships = []
+        for x in EM_OBSERVATIONS:
+            contributions = [em_weighted_density(x, component) for component in components]
+            total_density = sum(contributions)
+            memberships.append([value / total_density for value in contributions])
+        updates = []
+        for weights in zip(*memberships, strict=True):
+            total = sum(weights)
+            mean = sum(weight*x for weight, x in zip(weights, EM_OBSERVATIONS, strict=True)) / total
+            variance = sum(weight*(x-mean)**2 for weight, x in zip(weights, EM_OBSERVATIONS, strict=True)) / total
+            updates.append((mean, variance, total / len(EM_OBSERVATIONS)))
+        components = tuple(updates)
+        yield memberships, components
+
+
 def em_rounds():
-    observations = (-3, -2, -1, .5, 2, 3)
+    observations = EM_OBSERVATIONS
     inspected = 3
-    components = [(-1.5, 2.25, .5), (1.5, 2.25, .5)]
+    components = EM_INITIAL_COMPONENTS
     memberships = None
 
-    def density(x, component):
-        mean, variance, prior = component
-        return prior * exp(-.5 * (x-mean)**2 / variance) / sqrt(2*pi*variance)
-
-    def snapshot(name, detail, phase):
+    def snapshot(name, detail, phase, calculation=""):
         def x_position(x):
             return 72 + (x+5) * 60
 
@@ -219,7 +242,7 @@ def em_rounds():
             curve = []
             for i in range(121):
                 x = -5 + i / 12
-                curve.append(f"{x_position(x):.1f},{157-400*density(x, component):.1f}")
+                curve.append(f"{x_position(x):.1f},{157-400*em_weighted_density(x, component):.1f}")
             curves.append(f'<polyline class="curve-{k}" points="{" ".join(curve)}"/>')
         samples = []
         for i, x in enumerate(observations):
@@ -228,7 +251,7 @@ def em_rounds():
             samples.append(f'<circle class="{marker}" cx="{position:g}" cy="157" r="{7 if i == inspected else 4}"/>')
         selected = observations[inspected]
         selected_x = x_position(selected)
-        readings = [density(selected, component) for component in components] if phase == "e" else []
+        readings = [em_weighted_density(selected, component) for component in components] if phase in {"e-read", "e"} else []
         dots = "".join(f'<circle class="dot-{k}" cx="{selected_x:g}" cy="{157-400*value:g}" r="5"/>'
                        for k, value in enumerate(readings))
         plot = (
@@ -240,55 +263,61 @@ def em_rounds():
             + "".join(curves) + dots + "".join(samples)
             + f'<text x="{selected_x:g}" y="190">Point at x = {fmt(selected)}</text></svg>'
         )
-        if memberships is None:
-            bar = '<p>Select E-step 1 to calculate the circled point’s memberships.</p>'
+        if phase == "e-read":
+            bar = f'<p>Curve heights at x = 0.5. Blue {readings[0]:.4f}, orange {readings[1]:.4f}.</p>'
+        elif memberships is None:
+            bar = '<p>Next, read the curve heights at the circled point.</p>'
         else:
             a, b = memberships[inspected]
-            calculation = (
-                f'<p>Blue’s share is {readings[0]:.4f} ÷ ({readings[0]:.4f} + {readings[1]:.4f}).</p>'
-                if readings else ""
-            )
-            reading_label = "New memberships" if phase == "e" else "Memberships from the previous E-step"
+            if phase == "e":
+                calculation = f'<p>Blue’s share is {readings[0]:.4f} ÷ ({readings[0]:.4f} + {readings[1]:.4f}) ≈ {a:.1%}.</p>'
+            reading_label = "New cluster probabilities" if phase == "e" else "Probabilities kept from the E-step"
             bar = (
                 f'<div class="em-membership" style="--share:{a:.3%}" aria-hidden="true"><span></span></div>'
                 f'<p>{reading_label} for the circled point. Blue {a:.1%}, orange {b:.1%}.</p>'
-                + calculation
             )
         curve_status, membership_status = {
-            "start": ("Initial values", "Pending the E-step"),
+            "start": ("Initial values", "Calculated in the E-step"),
+            "e-read": ("Held fixed", "Read heights first"),
             "e": ("Held fixed", "Recomputed"),
+            "m-mean": ("Held fixed", "Held fixed"),
             "m": ("Refitted", "Held fixed"),
         }[phase]
         changes = (
             f'<dl class="em-round-changes" data-em-phase="{phase}">'
             f'<div><dt>Curves</dt><dd>{curve_status}</dd></div>'
-            f'<div><dt>Memberships</dt><dd>{membership_status}</dd></div></dl>'
+            f'<div><dt>Cluster probabilities</dt><dd>{membership_status}</dd></div></dl>'
         )
         stats = "".join(
             f'<li><i class="concept-chip chip-{k}"></i><strong>Cluster {k+1}</strong> '
             f'Mean {fmt(mean)}, variance {fmt(variance)}, prior {prior:.1%}</li>'
             for k, (mean, variance, prior) in enumerate(components)
         )
-        return name, name, detail, f'<div class="em-round-visual">{plot}{bar}</div>', changes + f'<ul class="em-round-stats">{stats}</ul>'
+        visual = f'<div class="em-round-visual">{plot}{bar}{calculation}</div>'
+        return name, name, detail, visual, changes + f'<ul class="em-round-stats">{stats}</ul>'
 
-    steps = [snapshot("Initialize", "The observed points stay in place throughout. Start with the two Gaussian curves shown and equal priors.", "start")]
-    for round_number in (1, 2):
-        memberships = []
-        for x in observations:
-            contributions = [density(x, component) for component in components]
-            memberships.append([value / sum(contributions) for value in contributions])
-        steps.append(snapshot(f"E-step {round_number}",
-                              "At every point, compare the heights of the two curves. Each cluster gets its share of the total height.",
+    steps = [snapshot("Choose the starting curves", "Start with two Gaussian curves and give each cluster a prior of 50%.", "start")]
+    for round_number, (new_memberships, updates) in enumerate(em_example_rounds(), 1):
+        if round_number == 1:
+            steps.append(snapshot("E-step 1 · Read the curve heights",
+                                  "Follow the dashed line to read both curve heights at the circled point. Each height is a prior times a Gaussian density.",
+                                  "e-read"))
+        memberships = new_memberships
+        steps.append(snapshot(f"E-step {round_number} · Find cluster probabilities",
+                              "Divide each curve’s height by the sum of both heights. The two probabilities add to 1. Repeat this for all six points.",
                               "e"))
-        updates = []
-        for weights in zip(*memberships, strict=True):
+        if round_number == 1:
+            weights = [row[0] for row in memberships]
             total = sum(weights)
-            mean = sum(weight*x for weight, x in zip(weights, observations, strict=True)) / total
-            variance = sum(weight*(x-mean)**2 for weight, x in zip(weights, observations, strict=True)) / total
-            updates.append((mean, variance, total / len(observations)))
+            weighted_sum = sum(weight*x for weight, x in zip(weights, observations, strict=True))
+            mean = updates[0][0]
+            steps.append(snapshot("M-step 1 · Find the blue cluster’s new mean",
+                                  "Use each point’s blue-cluster probability as its weight. Add the weighted point values and divide by the sum of the weights.",
+                                  "m-mean",
+                                  f'<p>New blue mean = weighted sum ÷ sum of weights ≈ ({weighted_sum:.3f}) ÷ {total:.3f} ≈ {mean:.3f}.</p>'))
         components = updates
-        steps.append(snapshot(f"M-step {round_number}",
-                              "Use all six points and their membership weights to refit both curves. The new means, variances, and priors are shown below.",
+        steps.append(snapshot(f"M-step {round_number} · Refit both curves",
+                              "Use the probabilities as weights to update each curve’s mean and variance. Each prior is the average of that cluster’s six probabilities.",
                               "m"))
     return "Training stage", steps
 
@@ -528,6 +557,228 @@ def concept_grid(*cards):
     return f'<div class="concept-grid concept-columns-{len(cards)}">{"".join(cards)}</div>'
 
 
+def latent_labels_cue():
+    columns = []
+    for x, subscript in zip((218, 314, 410), "₁₂₃", strict=True):
+        columns.append(
+            f'<text class="concept-hint" x="{x}" y="47" text-anchor="middle">x{subscript}</text>'
+            f'<path class="concept-dash" d="M{x} 56V89"/>'
+            f'<text class="concept-hint" x="{x}" y="110" text-anchor="middle">z{subscript} = ?</text>'
+        )
+    return concept_plot(
+        "Each observed point x has one hidden label z with the same index. The second pair is highlighted.",
+        '<rect class="concept-p2" x="273" y="23" width="82" height="104" rx="8" opacity=".15"/>'
+        '<text class="concept-hint" x="24" y="47">Observed points</text>'
+        '<text class="concept-hint" x="24" y="110">Hidden labels</text>' + "".join(columns),
+        480, 148,
+    )
+
+
+def nested_groups_cue():
+    groups = []
+    for color, center in enumerate((126, 354)):
+        groups.append(f'<ellipse class="concept-contour concept-stroke-{color}" cx="{center}" cy="78" rx="94" ry="49"/>')
+        for x in (center - 44, center + 44):
+            groups.append(f'<ellipse class="concept-dash" cx="{x}" cy="78" rx="30" ry="26"/>')
+            groups.extend((concept_point(x - 9, 72, color), concept_point(x + 9, 84, color)))
+    return concept_plot(
+        "Two broad clusters, each containing two smaller clusters. Solid outlines show the broad groups and dashed outlines show the smaller groups.",
+        "".join(groups)
+        + '<path class="concept-contour concept-stroke-0" d="M75 151h28"/>'
+        '<text class="concept-hint" x="112" y="156">2 broad groups</text>'
+        '<path class="concept-dash" d="M257 151h28"/>'
+        '<text class="concept-hint" x="294" y="156">4 smaller groups</text>',
+        480, 174,
+    )
+
+
+def four_leaf_cue(show_gap=False):
+    tree = '<path class="concept-contour concept-stroke-0" d="M92 156V124H178V156 M302 156V92H388V156 M135 124V44H345V92"/>'
+    leaves = "".join(
+        concept_point(x, 156, "neutral", 4)
+        + f'<text class="concept-hint" x="{x}" y="177" text-anchor="middle">{name}</text>'
+        for x, name in zip((92, 178, 302, 388), "ABCD", strict=True)
+    )
+    if show_gap:
+        return concept_plot(
+            "The last two merges happen at heights 4 and 7. A cut at 5 or 6 leaves the same clusters, A with B and C with D.",
+            '<rect class="concept-p2" x="65" y="44" width="353" height="48" opacity=".17"/>'
+            + tree + leaves
+            + '<path class="concept-dash" d="M65 60H418 M65 76H418"/>'
+            '<text class="concept-hint" x="54" y="65" text-anchor="end">6</text>'
+            '<text class="concept-hint" x="54" y="81" text-anchor="end">5</text>'
+            '<text class="concept-hint" x="240" y="28" text-anchor="middle">Same two groups at both cuts</text>'
+            '<text class="concept-hint" x="430" y="49">7</text>'
+            '<text class="concept-hint" x="430" y="97">4</text>',
+            480, 192,
+        )
+    return concept_plot(
+        "A is a leaf. The branch over C and D groups those two observations. The root contains A, B, C and D.",
+        tree + leaves + concept_point(240, 44, 2, 4) + concept_point(345, 92, 1, 4)
+        + '<text class="concept-hint" x="240" y="28" text-anchor="middle">Root · A, B, C, D</text>'
+        '<text class="concept-hint" x="356" y="80">Branch · C, D</text>'
+        '<text class="concept-hint" x="80" y="161" text-anchor="end">Leaf</text>',
+        480, 192,
+    )
+
+
+def cut_comparison_cue():
+    leaves = "".join(
+        f'<text class="concept-hint" x="{x}" y="185" text-anchor="middle">{name}</text>'
+        for x, name in zip((53, 91, 129, 167, 277, 315, 353, 391), "ABCDABCD", strict=True)
+    )
+    return concept_plot(
+        "A shared cut at 3.5 gives two groups with single linkage and three with complete linkage on the same four points.",
+        '<text class="concept-hint" x="110" y="23" text-anchor="middle">Single linkage</text>'
+        '<text class="concept-hint" x="334" y="23" text-anchor="middle">Complete linkage</text>'
+        '<path class="concept-contour concept-stroke-0" d="M53 166V136H91V166 M72 136V121H129V166 M101 121V106H167V166"/>'
+        '<path class="concept-contour concept-stroke-1" d="M277 166V136H315V166 M353 166V106H391V166 M296 136V31H372V106"/>'
+        '<path class="concept-dash" d="M28 113.5H416"/>'
+        '<text class="concept-hint" x="222" y="103" text-anchor="middle">Cut at 3.5</text>'
+        + leaves
+        + '<text class="concept-hint" x="110" y="210" text-anchor="middle">2 groups</text>'
+        '<text class="concept-hint" x="334" y="210" text-anchor="middle">3 groups</text>',
+        444, 226,
+    )
+
+
+def merge_height_cue():
+    return concept_plot(
+        "A and B merge at height 1. Their group joins C at height 3, the first branch shared by B and C. "
+        "The original distance from B at 1 to C at 3 is 2.",
+        '<path class="concept-axis" d="M61 44V134 M56 44H66 M56 104H66 M56 134H66"/>'
+        '<path class="concept-dash" d="M67 44H161"/>'
+        '<path class="concept-axis" d="M106 134V104H216V134 M161 104V44 M436 44V134"/>'
+        '<path class="concept-line concept-stroke-1" d="M161 44H436"/>'
+        '<text class="concept-hint" x="298" y="27" text-anchor="middle">First branch shared by B and C</text>'
+        '<text class="concept-hint" x="19" y="90" text-anchor="middle" transform="rotate(-90 19 90)">Merge height</text>'
+        '<text class="concept-hint" x="49" y="49" text-anchor="end">3</text>'
+        '<text class="concept-hint" x="49" y="109" text-anchor="end">1</text>'
+        '<text class="concept-hint" x="49" y="139" text-anchor="end">0</text>'
+        + concept_point(106, 134, "neutral", 4) + concept_point(216, 134, 1, 4) + concept_point(436, 134, 1, 4)
+        + '<text class="concept-hint" x="106" y="154" text-anchor="middle">A</text>'
+        '<text class="concept-hint" x="216" y="154" text-anchor="middle">B</text>'
+        '<text class="concept-hint" x="436" y="154" text-anchor="middle">C</text>'
+        '<path class="concept-axis" d="M89 179H453 M106 175V183 M216 175V183 M436 175V183"/>'
+        '<text class="concept-hint" x="77" y="184" text-anchor="end">Position</text>'
+        '<text class="concept-hint" x="106" y="199" text-anchor="middle">0</text>'
+        '<text class="concept-hint" x="216" y="199" text-anchor="middle">1</text>'
+        '<text class="concept-hint" x="436" y="199" text-anchor="middle">3</text>'
+        '<path class="concept-axis" d="M216 205V211H436V205"/>'
+        '<text class="concept-hint" x="326" y="231" text-anchor="middle">Point distance B to C = 2</text>',
+        480, 245,
+    )
+
+
+def em_likelihood_comparison(equation):
+    heights = (0.12, 0.20)
+    variance = .49
+    prior = .5
+    peak = prior / sqrt(2*pi*variance)
+    components = tuple(
+        (direction * sqrt(2*variance*log(peak / height)), variance, prior)
+        for direction, height in zip((-1, 1), heights, strict=True)
+    )
+    point_x = 292
+    baseline = 132
+    density_scale = 320
+    curves = []
+    for k, component in enumerate(components):
+        points = []
+        for i in range(-65, 66):
+            x = i / 20
+            y = baseline - density_scale*em_weighted_density(x, component)
+            points.append(f"{point_x+76*x:.1f},{y:.1f}")
+        curves.append(f'<polyline class="concept-line concept-stroke-{k}" points="{" ".join(points)}"/>')
+
+    axes_and_point = (
+        f'<path class="concept-axis" d="M45 32V{baseline}H539"/>'
+        f'<path class="concept-dash" d="M{point_x} 32V{baseline}"/>'
+        '<text class="concept-hint" x="45" y="23">Prior × Gaussian density</text>'
+    )
+    blue_y, orange_y = (baseline - density_scale*height for height in heights)
+    blue = (
+        concept_point(point_x, blue_y, 0, 5)
+        + f'<path class="concept-stroke-0" d="M{point_x+6} {blue_y:g}h16"/>'
+        + f'<text class="concept-hint" x="{point_x+26}" y="{blue_y+5:g}">Blue {heights[0]:.2f}</text>'
+    )
+    orange = (
+        concept_point(point_x, orange_y, 1, 5)
+        + f'<path class="concept-stroke-1" d="M{point_x-6} {orange_y+3:g}l-16 8"/>'
+        + f'<text class="concept-hint" x="{point_x-26}" y="{orange_y+15:g}" text-anchor="end">Orange {heights[1]:.2f}</text>'
+    )
+    point = concept_point(point_x, baseline, "neutral", 4) + (
+        f'<text class="concept-hint" x="{point_x}" y="155" text-anchor="middle">Observed point xᵢ</text>'
+    )
+    known_plot = concept_plot(
+        "The observed point has a known blue cluster label. The blue curve contributes 0.12 at the point, and the orange curve is muted.",
+        axes_and_point + f'<g opacity=".28">{curves[1]}</g>' + curves[0] + blue + point,
+        580, 166,
+    )
+    hidden_plot = concept_plot(
+        "At the same observed point, the blue curve contributes 0.12 and the orange curve contributes 0.20.",
+        axes_and_point + "".join(curves) + blue + orange + point,
+        580, 166,
+    )
+
+    def card(title, description, plot, calculation):
+        return (f'<article class="concept-card">{plot}<div class="concept-copy">'
+                f'<h3>{title}</h3><p>{description}</p>{equation(calculation)}</div></article>')
+
+    blue_height, orange_height = heights
+    return concept_grid(
+        card("Complete data · Blue label known",
+             "We see the point and its blue label, so we use the blue contribution.", known_plot,
+             rf"p(x_i,\text{{blue}}\mid\theta)={blue_height:.2f}"),
+        card("Observed data · Point only",
+             "Either cluster could have produced the point, so we add both contributions.", hidden_plot,
+             rf"p(x_i\mid\theta)={blue_height:.2f}+{orange_height:.2f}={sum(heights):.2f}"),
+    )
+
+
+def em_model_comparison():
+    *_, (_, fitted) = em_example_rounds()
+    positions = [i / 12 for i in range(-60, 61)]
+    axes = '<path class="concept-axis" d="M42 40V140H542"/>'
+
+    def curve(components, style):
+        points = []
+        for x in positions:
+            density = sum(em_weighted_density(x, component) for component in components)
+            points.append(f"{292 + 50*x:.1f},{140 - 320*density:.1f}")
+        return f'<polyline class="{style}" points="{" ".join(points)}"/>'
+
+    def legend(x, label, style):
+        return (f'<line class="{style}" x1="{x}" x2="{x+22}" y1="23" y2="23"/>'
+                f'<text class="concept-hint" x="{x+30}" y="28">{label}</text>')
+
+    fitted_curve = curve(fitted, "concept-line concept-stroke-2")
+    model_plot = concept_plot(
+        "Density of a fitted Gaussian mixture. The green line is the sum of the blue and orange weighted curves.",
+        axes + curve(fitted[:1], "concept-line concept-stroke-0") + curve(fitted[1:], "concept-line concept-stroke-1")
+        + fitted_curve + legend(42, "Cluster 1", "concept-line concept-stroke-0")
+        + legend(183, "Cluster 2", "concept-line concept-stroke-1")
+        + legend(324, "Mixture density", "concept-line concept-stroke-2"),
+        580, 172,
+    )
+    fitting_plot = concept_plot(
+        "The initial and fitted mixture densities above the same six observed points. The fitted density has two distinct peaks.",
+        axes + fitted_curve + curve(EM_INITIAL_COMPONENTS, "concept-dash")
+        + "".join(concept_point(292+50*x, 140, "neutral", 4) for x in EM_OBSERVATIONS)
+        + legend(42, "Initial mixture", "concept-dash") + legend(246, "Mixture fitted by EM", "concept-line concept-stroke-2")
+        + '<text class="concept-hint" x="292" y="162" text-anchor="middle">Observed points</text>',
+        580, 172,
+    )
+    return concept_grid(
+        concept_card("Gaussian mixture · The model",
+                     "The blue and orange curves show what each cluster contributes. Their sum gives the green mixture density.",
+                     model_plot),
+        concept_card("Expectation–Maximization · The fitting method",
+                     "EM uses the observed points to learn the center, spread and prior of each Gaussian. The green curve shows the fitted mixture.",
+                     fitting_plot),
+    )
+
+
 
 HIERARCHY_POINTS = {"A": (0, 0), "B": (2, 1), "C": (5, 4), "D": (9, 2)}
 HIERARCHY_RULES = tuple(name for name, _ in LINKAGE_METHODS.values())
@@ -758,7 +1009,7 @@ def voronoi_markup():
     )
 
 
-def linkage_diagram(key, labels=False):
+def linkage_diagram(key, labels=False, plot_label=None):
     left, right = LINKAGE_GROUPS
     pairs = [(a, b) for a in left for b in right]
     means = [sum(group) / len(group) for group in LINKAGE_GROUPS]
@@ -800,7 +1051,7 @@ def linkage_diagram(key, labels=False):
             paths.append(f'<text class="linkage-position" x="{x:g}" y="126">Mean {mean:g}</text>')
     name, description = LINKAGE_METHODS[key]
     distances = ", ".join(f"{b-a:g}" for a, b in selected)
-    return concept_plot(f"{name} linkage between points 0 and 2 and points 5 and 9. {description} Shown distances: {distances}.",
+    return concept_plot(plot_label or f"{name} linkage between points 0 and 2 and points 5 and 9. {description} Shown distances: {distances}.",
                         "".join(paths), 492, 183)
 
 
@@ -887,11 +1138,11 @@ def training_loop(equation):
     return (
         '<div class="training-loop">'
         '<ol aria-label="Circular dependency between parameters and posteriors">'
-        f'<li><h3>To compute the posteriors</h3>{equation(posterior)}'
-        '<p>The <strong class="loop-parameter">priors, means, and covariances</strong> go into Bayes’ formula.</p></li>'
-        f'<li><h3>To update the parameters</h3>{equation(updates)}'
-        '<p>All three updates use the <strong class="loop-membership">posterior weights</strong>.</p></li>'
-        '</ol><p class="training-return"><span aria-hidden="true">↶</span> The updated parameters go back into the posterior formula.</p></div>'
+        f'<li><h3>Find the cluster probabilities</h3>{equation(posterior)}'
+        '<p>Use the current <strong class="loop-parameter">priors, means, and covariances</strong> in Bayes’ rule.</p></li>'
+        f'<li><h3>Update the Gaussian mixture</h3>{equation(updates)}'
+        '<p>Use the same <strong class="loop-membership">cluster probabilities</strong> as weights in all three updates.</p></li>'
+        '</ol><p class="training-return"><span aria-hidden="true">↶</span> Use the updated parameters to find the probabilities again.</p></div>'
     )
 
 
@@ -1193,7 +1444,30 @@ def one_hot_example(equation):
     )
 
 
+def note_visual(key):
+    if key == "em-data":
+        return latent_labels_cue()
+    if key == "hierarchical":
+        return nested_groups_cue()
+    if key == "leaves":
+        return four_leaf_cue()
+    if key == "height":
+        return merge_height_cue()
+    if key == "select-cut":
+        return four_leaf_cue(show_gap=True)
+    if key == "cross-pairs":
+        return linkage_diagram("average-link", labels=True,
+                               plot_label="The four arcs connect every blue point to every orange point. Their distances are 5, 9, 3 and 7.")
+    if key == "tree-compare":
+        return cut_comparison_cue()
+    return ""
+
+
 def lesson_visual(key, equation):
+    if key == "em-likelihood-comparison":
+        return em_likelihood_comparison(equation)
+    if key == "em-model-comparison":
+        return em_model_comparison()
     if key == "lagrange-budget":
         return (
             equation(r"\mathcal L(x,y,\lambda)=\text{total benefit}(x,y)-\lambda(x+y-100)")
@@ -1289,11 +1563,6 @@ def examples():
     cases["em-rounds"] = em_rounds()
     cases["elbow-gap"] = ("Inspect K", [(str(k), *elbow_gap(k)) for k in (2, 3, 4)])
     cases["mean"] = states("Trial centroid", [i/4 for i in range(17)], mean)
-    cases["alternation"] = ("Algorithm step", [
-        ("Hard E-step analogue", *result("Point → one membership flag equal to 1", "K-means uses the closest centroid as its single assignment.")),
-        ("Soft E-step", *result("Point → a probability for each component", "The Gaussian mixture uses its current parameters to obtain each posterior.")),
-        ("Hard update", *result("Update each centroid using only its own points", "Ordinary means use membership flags as 0 or 1 weights.")),
-        ("Soft M-step", *result("Update each component using its fractional counts", "Means, covariances and priors all use the same posteriors."))])
     cases["merge-count"] = states("Merges completed", [0,1,2,3],
             lambda i: (f'{4-i} {"cluster remains" if i == 3 else "clusters remain"}',
                        groups[i],tree([0,2,4,7][i])))

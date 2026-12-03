@@ -13,7 +13,8 @@ from unicodedata import lookup, name
 
 from latex2mathml.converter import convert
 
-LECTURES = import_module("lecture-content").LECTURES
+CONTENT_MODULE = import_module("lecture-content")
+LECTURES = CONTENT_MODULE.LECTURES
 EXAMPLES_MODULE = import_module("lecture-examples")
 EXAMPLES = EXAMPLES_MODULE.examples()
 COURSE = Path(__file__).resolve().parents[3]
@@ -252,6 +253,9 @@ def equation_note(key, detail, handout=False):
         return notation_box(BAYES_TERMS, modifier=" bayes-notation", summary=detail)
     if key == "posterior":
         return notation_box(POSTERIOR_NOTATION)
+    visual = EXAMPLES_MODULE.note_visual(key)
+    if visual:
+        return f'<div class="lesson-note illustrated-note"><p>{prose(detail)}</p>{visual}</div>'
     classes = "" if handout else ' class="lesson-note"'
     return f'<p{classes}>{prose(detail)}</p>'
 
@@ -293,6 +297,39 @@ def parse(raw):
         slides.append(dict(key=key, title=heading, lead=lead, detail=detail,
                            topic=chapter, extra=extras[0] if extras else ""))
     return slides
+
+
+@lru_cache(maxsize=1)
+def gmm_em_references():
+    formulas = {slide["key"]: slide["extra"] for slide in parse(LECTURES[1][3])}
+    return {
+        "em-e": (
+            "Gaussian mixture · Posterior formula",
+            (("Probability for point i and cluster k", r"p_{ik}=" + CONTENT_MODULE.posterior_formula("x_i")),),
+            "Use the current means, covariances, and priors.",
+        ),
+        "em-m": (
+            "Gaussian mixture · Update formulas",
+            (("Mean", formulas["mstep"]), ("Covariance", formulas["mstep-cov"]), ("Prior", formulas["mstep-weight"])),
+            r"Use $p_{ik}$ from the E-step as weights. In the covariance formula, $\mu_k$ is the new mean.",
+        ),
+        "em-repeat": (
+            "Gaussian mixture · Parameters for the next round",
+            (("Replace the current parameters with the new estimates", formulas["training-parameters"]),),
+            "Use these values in the next E-step.",
+        ),
+    }
+
+
+def gmm_em_disclosure(key):
+    reference = gmm_em_references().get(key)
+    if reference is None:
+        return ""
+    title, formulas, caption = reference
+    blocks = "".join(f'<div><h3>{escape(label)}</h3>{math(formula, "block")}</div>' for label, formula in formulas)
+    return (f'<details class="gmm-step-formulas"><summary>{escape(title)}</summary>'
+            f'<div class="gmm-step-body"><div class="gmm-step-equations">{blocks}</div>'
+            f'<p>{prose(caption)}</p></div></details>')
 
 
 def walkthrough_markup(key, handout):
@@ -456,7 +493,7 @@ def render_deck(part, title_text, intro, topics, slides):
     styles += [f"{SHARED}/css/{name}.css" + ("?v=2" if part == 2 and name == "clustering" else "") for name in
                ["theme-base", "search", "regression", "classification", "classification2", "clustering"]]
     styles += ["../wooclap/slides-wooclap.css?v=1", "../course-parts.css?v=9",
-               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=4"}.get(part, "")]
+               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8"}.get(part, "")]
     lecture = part + 15
     label = f"AIML · Lecture {lecture} · {title(part)}"
     topics_html = "".join(f'<div><strong>{escape(t)}</strong></div>' for t in topics)
@@ -483,7 +520,7 @@ def render_deck(part, title_text, intro, topics, slides):
             classes = "lab-slide clustering-slide"
         elif extra.startswith("%"):
             content += example_markup(extra[1:])
-            if key in {"elbow-rule", "distortion-example", "em-rounds", "em-kmeans", "voronoi"} or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS:
+            if key in {"elbow-rule", "distortion-example", "em-rounds", "voronoi"} or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS:
                 content += f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide example-slide"
         elif extra.startswith("!"):
@@ -503,9 +540,9 @@ def render_deck(part, title_text, intro, topics, slides):
             content += equation_note(key, detail)
             classes = "clustering-slide theory-slide"
         else:
-            content += f'<p class="lesson-note">{prose(detail)}</p>'
+            content += equation_note(key, detail)
             classes = "clustering-slide story-slide"
-        out.append(section(key, topic, heading, content, classes, detail))
+        out.append(section(key, topic, heading, content + gmm_em_disclosure(key), classes, detail))
         if key == "pca-preview":
             out.append(section("part-roadmap", title(part), "What we will learn", roadmap, "clustering-slide"))
     if part == 5:
@@ -533,7 +570,7 @@ def render_deck(part, title_text, intro, topics, slides):
 
 
 def render_handout(part, title_text, intro, slides):
-    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=4"}.get(part, "")]
+    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8"}.get(part, "")]
     contents = []
     chapters = []
     previous = None
@@ -571,7 +608,7 @@ def render_handout(part, title_text, intro, slides):
         explanation = equation_note(key, detail, handout=True)
         chapters.append(f'<section class="chapter" id="chapter-{key}" data-source-slide="{key}">'
                         f'<span class="chapter-topic">{escape(topic)}</span><h2>{prose(heading)}</h2>'
-                        f'{render_lead(lead)}{body}{explanation}</section>')
+                        f'{render_lead(lead)}{body}{explanation}{gmm_em_disclosure(key)}</section>')
     if part == 5:
         chapters.append('<section class="chapter" id="chapter-part-references"><h2>Further reading</h2><ul>'
                         + "".join(f'<li>{item}</li>' for item in READING) + '</ul></section>')

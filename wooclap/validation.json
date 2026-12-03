@@ -112,13 +112,13 @@
       "slides": 36
     },
     "16_Clustering_Part_2": {
-      "slides_sha256": "63d3df782a2bc22817c68d6a36909a73337583264f30183831197e978bdba107",
-      "handout_sha256": "7bc0d1ea81724f4f4041d28a2a6513e5298c5d3b3fd055344c0619af3f7fc096",
+      "slides_sha256": "256a103374a559413aee88c687bfcade5a2710cd4458a7fe98818fda956d343b",
+      "handout_sha256": "e00cec238017cfd9f952c0ffd0b3e1b5c902dbf3660e4602029d011961be1f85",
       "slides": 33
     },
     "17_Clustering_Part_3": {
-      "slides_sha256": "f034249ee48eb4e7c11a32bc979d043d1b0a01223ddffcdd799ffd5e71e63eb8",
-      "handout_sha256": "d8cb288d412b9b5e2e9c88312c9e70c11f96a9edf834d2e2c2e2e100fa44a83b",
+      "slides_sha256": "0a06eddb3652a47facc9c176f1892829e343190aba0c60781f9b4426a7e521cf",
+      "handout_sha256": "104c85c6cb46563afb5199f9c852b255a34338f61de53d0edf3b4539655b8204",
       "slides": 37
     },
     "18_Feature_Analysis_Part_1": {
