@@ -13,8 +13,8 @@ The resource has eight Plotly JSON charts, one with five animation frames. It co
 | 16 | 7.1–7.2.2.2 | Clustering, K-Means, initialization, elbow and silhouette |
 | 17 | 7.3–7.3.1 | Gaussian Mixture Clustering and Training |
 | 18 | 7.4–7.5.1 | Expectation-Maximization, Hierarchical clustering and Linkage method |
-| 19 | 7.6–7.6.1 | Feature analysis: principal components and Applications |
-| 20 | 7.6.1.1 | PCA for Preprocessing |
+| 19 | 7.6 | Feature analysis: principal components |
+| 20 | 7.6.1–7.6.1.1 | Applications and PCA for Preprocessing |
 
 The eight chart IDs below are stable in the current decks. The slide numbers in that table refer to the archived single-deck review.
 

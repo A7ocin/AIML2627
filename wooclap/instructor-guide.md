@@ -1,6 +1,6 @@
 # AIML · Wooclap instructor guide
 
-These are instructor materials with answer keys. The 68 core questions are distributed across 20 lectures; the 24 optional questions are separate imports. All questions are in English. Each MCQ has one correct answer; open responses are ungraded and have a suggested rubric here. Times include voting and a brief debrief, and are planning estimates, not automatic Wooclap timer settings.
+These are instructor materials with answer keys. The 75 core questions are distributed across 20 lectures; the 24 optional questions are separate imports. All questions are in English. Each MCQ has one correct answer; open responses are ungraded and have a suggested rubric here. Times include voting and a brief debrief, and are planning estimates, not automatic Wooclap timer settings.
 
 For a “before” question, collect responses before showing the explanatory slide or running the demonstration. For an “after” question, check whether the explanation transfers to a concrete case. Ask students to commit individually, optionally discuss a split vote in pairs, then explain the reasoning. This is a first undergraduate introduction. Before-topic questions use everyday examples or ideas explicitly explained earlier; invite guesses and explain the answer after voting. Optional questions are basic extensions, not prerequisites or trick questions. Treat opening questions as ungraded diagnostics, not presumed prior mastery. Skip an optional item when the core question already provides sufficient evidence.
 
@@ -58,6 +58,26 @@ New evidence can change how plausible an outcome seems without making it certain
 
 **Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
 
+### L00-O03 · Optional · Optional / basic extension
+
+**Placement:** [After “From the logistic curve to logistic regression”](../01_History_Part_1/index.html#/logreg) · [Handout](../01_History_Part_1/handout.html#chapter-logreg)  
+**Time:** 90 seconds, including debrief.
+
+Two models use a similar S-shaped curve. Must they describe the same real-world problem?
+
+- **A.** No. A similar mathematical shape can be useful for different problems.
+- **B.** Yes. A curve can have only one application.
+- **C.** Yes. Similar curves must have been developed for the same purpose.
+- **D.** No. The two models therefore cannot both be useful.
+
+**Answer:** A. No. A similar mathematical shape can be useful for different problems.
+
+Population growth and class-probability models can use related curve shapes for different tasks.
+
+**Misconception:** Assuming that a shared formula means an identical application.
+
+**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
+
 ### L00-C03 · Core · Check / core understanding
 
 **Placement:** [After “From “thinking” to an observable test”](../01_History_Part_1/index.html#/imitation) · [Handout](../01_History_Part_1/handout.html#chapter-imitation)  
@@ -95,26 +115,6 @@ During perceptron training, why do we show the model the correct answer?
 The correct label lets the learning rule detect a mistake and adjust the model.
 
 **Misconception:** Thinking supervised learning improves without feedback about the correct answer.
-
-**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
-
-### L00-O03 · Optional · Optional / basic extension
-
-**Placement:** [After “From the logistic curve to logistic regression”](../01_History_Part_1/index.html#/logreg) · [Handout](../01_History_Part_1/handout.html#chapter-logreg)  
-**Time:** 90 seconds, including debrief.
-
-Two models use a similar S-shaped curve. Must they describe the same real-world problem?
-
-- **A.** No. A similar mathematical shape can be useful for different problems.
-- **B.** Yes. A curve can have only one application.
-- **C.** Yes. Similar curves must have been developed for the same purpose.
-- **D.** No. The two models therefore cannot both be useful.
-
-**Answer:** A. No. A similar mathematical shape can be useful for different problems.
-
-Population growth and class-probability models can use related curve shapes for different tasks.
-
-**Misconception:** Assuming that a shared formula means an identical application.
 
 **Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
 
@@ -164,6 +164,26 @@ The downturns had different immediate triggers, but both involved a mismatch bet
 
 **Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
 
+### L00-O02 · Optional · Optional / synthesis
+
+**Placement:** [After “The modern turning points”](../02_History_Part_2/index.html#/alphago-transformers) · [Handout](../02_History_Part_2/handout.html#chapter-alphago-transformers)  
+**Time:** 90 seconds, including debrief.
+
+AlphaGo combined learned components with search. Which conclusion is best supported by its success?
+
+- **A.** Learning made search unnecessary once enough games had been observed.
+- **B.** Combining learning with structured search can be powerful on a well-defined task without proving general intelligence.
+- **C.** Beating expert players shows that the same system can solve unrelated intellectual tasks.
+- **D.** Once a system outperforms humans, the method and task boundaries no longer matter.
+
+**Answer:** B. Combining learning with structured search can be powerful on a well-defined task without proving general intelligence.
+
+AlphaGo’s achievement shows the strength of combining learned evaluation and policy components with search in the structured domain of Go. It does not establish competence on unrelated tasks.
+
+**Misconception:** Treating exceptional performance on one difficult task as evidence of general intelligence, or assuming learning made search unnecessary.
+
+**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
+
 ### L00-C06 · Core · Prediction / distinguish mechanisms
 
 **Placement:** [Before “GPT-3 · 2020 — “Generative Pre-trained Transformer 3””](../02_History_Part_2/index.html#/gpt3) · [Handout](../02_History_Part_2/handout.html#chapter-gpt3)  
@@ -200,26 +220,6 @@ Accept any accurate cross-era connection supported by the lecture. For example, 
 
 **Facilitation:** Ask for one explicit connection and one remaining limitation. Compare two responses that use different eras and discuss whether the claimed link is causal, conceptual or enabled by new resources.
 
-### L00-O02 · Optional · Optional / synthesis
-
-**Placement:** [After “The modern turning points”](../02_History_Part_2/index.html#/alphago-transformers) · [Handout](../02_History_Part_2/handout.html#chapter-alphago-transformers)  
-**Time:** 90 seconds, including debrief.
-
-AlphaGo combined learned components with search. Which conclusion is best supported by its success?
-
-- **A.** Learning made search unnecessary once enough games had been observed.
-- **B.** Combining learning with structured search can be powerful on a well-defined task without proving general intelligence.
-- **C.** Beating expert players shows that the same system can solve unrelated intellectual tasks.
-- **D.** Once a system outperforms humans, the method and task boundaries no longer matter.
-
-**Answer:** B. Combining learning with structured search can be powerful on a well-defined task without proving general intelligence.
-
-AlphaGo’s achievement shows the strength of combining learned evaluation and policy components with search in the structured domain of Go. It does not establish competence on unrelated tasks.
-
-**Misconception:** Treating exceptional performance on one difficult task as evidence of general intelligence, or assuming learning made search unnecessary.
-
-**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
-
 ## 03 · Search algorithms · Part 1
 
 5 core + 1 optional. Core budget: approximately 8.5 minutes.
@@ -245,6 +245,26 @@ P and R each use two roads, while Q uses three. Their total times are 8, 5 and 7
 **Misconception:** Using only the last edge cost, or assuming a shortest path by edge count is also cheapest.
 
 **Facilitation:** Collect a prediction before defining path cost. Ask students to name the two objectives and show their sums. Revisit the distinction on the next slide.
+
+### L01-O02 · Optional · Optional / cycle versus duplicate
+
+**Placement:** [After “A search tree can repeat a graph state”](../03_Search_Part_1/index.html#/graph-versus-tree) · [Handout](../03_Search_Part_1/handout.html#chapter-graph-versus-tree)  
+**Time:** 90 seconds, including debrief.
+
+The only directed edges are S→A, S→B, A→X and B→X. A search rejects a child only if its state already appears on that same path; it has no global visited set. What happens to S→A→X and S→B→X?
+
+- **A.** The second path is rejected as a cycle because X was reached on the first path.
+- **B.** Both paths are rejected because a state may have only one parent.
+- **C.** Both paths are kept: neither contains a cycle, though both end at X.
+- **D.** The second path is automatically merged with the first by the path cycle check.
+
+**Answer:** C. Both paths are kept: neither contains a cycle, though both end at X.
+
+S, A and X are distinct on the first path; S, B and X are distinct on the second. Neither path repeats an ancestor, so path cycle checking accepts both. Recognizing the duplicate endpoint across routes requires additional bookkeeping and a suitable search-specific policy.
+
+**Misconception:** Assuming path cycle checking also removes all duplicate states across different branches.
+
+**Facilitation:** Ask students to underline repeated states within each individual path. Then compare the endpoints across paths to distinguish a cycle from a duplicate.
 
 ### L01-C02 · Core · Prediction / trace a queue
 
@@ -326,26 +346,6 @@ The frontier costs after S are 9, 2 and 4, so S→A is selected next. The comple
 
 **Facilitation:** Compute frontier priorities and complete-route costs separately. The supplied selection rule supports the prediction before UCS is named. Revisit why goals must be accepted on selection in the stopping-rule explanation.
 
-### L01-O02 · Optional · Optional / cycle versus duplicate
-
-**Placement:** [After “A search tree can repeat a graph state”](../03_Search_Part_1/index.html#/graph-versus-tree) · [Handout](../03_Search_Part_1/handout.html#chapter-graph-versus-tree)  
-**Time:** 90 seconds, including debrief.
-
-The only directed edges are S→A, S→B, A→X and B→X. A search rejects a child only if its state already appears on that same path; it has no global visited set. What happens to S→A→X and S→B→X?
-
-- **A.** The second path is rejected as a cycle because X was reached on the first path.
-- **B.** Both paths are rejected because a state may have only one parent.
-- **C.** Both paths are kept: neither contains a cycle, though both end at X.
-- **D.** The second path is automatically merged with the first by the path cycle check.
-
-**Answer:** C. Both paths are kept: neither contains a cycle, though both end at X.
-
-S, A and X are distinct on the first path; S, B and X are distinct on the second. Neither path repeats an ancestor, so path cycle checking accepts both. Recognizing the duplicate endpoint across routes requires additional bookkeeping and a suitable search-specific policy.
-
-**Misconception:** Assuming path cycle checking also removes all duplicate states across different branches.
-
-**Facilitation:** Ask students to underline repeated states within each individual path. Then compare the endpoints across paths to distinguish a cycle from a duplicate.
-
 ## 04 · Search algorithms · Part 2
 
 4 core + 2 optional. Core budget: approximately 7.5 minutes.
@@ -371,6 +371,46 @@ Greedy compares h values 1, 4 and 3, so it selects P. A* compares f = g + h valu
 **Misconception:** Assuming minimum remaining estimate or minimum cost so far alone determines the A* choice, or overlooking a lower-scoring candidate when two others tie.
 
 **Facilitation:** Ask students to write all three f scores before voting, then explain why the two global selection rules can disagree. Follow with the course-tree score table.
+
+### L01-O01 · Optional · Optional / justify a relaxed bound
+
+**Placement:** [After “Admissible means “never overestimate””](../04_Search_Part_2/index.html#/admissibility) · [Handout](../04_Search_Part_2/handout.html#chapter-admissibility)  
+**Time:** 90 seconds, including debrief.
+
+A robot moves horizontally or vertically on a grid, one unit per move, and must avoid obstacles. Which proposed heuristic is guaranteed admissible for every reachable state?
+
+- **A.** The length of any legal route already found from that state to the goal.
+- **B.** Manhattan distance plus 1, to compensate for possible obstacles.
+- **C.** Twice Manhattan distance when the map contains many obstacles.
+- **D.** Manhattan distance to the goal with the obstacles ignored.
+
+**Answer:** D. Manhattan distance to the goal with the obstacles ignored.
+
+Ignoring obstacles removes constraints while preserving the unit move costs, so the relaxed shortest path cannot cost more than the real shortest path. Its cost is Manhattan distance. A legal route supplies an upper bound, not necessarily a lower bound; adding 1 or multiplying by 2 can overestimate, including simple unobstructed cases.
+
+**Misconception:** Confusing the cost of a feasible solution with an admissible lower bound, or assuming an obstacle correction is safe without proof.
+
+**Facilitation:** Ask for the guarantee argument, not just the name Manhattan distance. Students can refute the other proposals with an unobstructed path or the goal itself.
+
+### L01-O03 · Optional · Optional / test an edge condition
+
+**Placement:** [After “Consistency: check how the estimate changes in one move”](../04_Search_Part_2/index.html#/consistency) · [Handout](../04_Search_Part_2/handout.html#chapter-consistency)  
+**Time:** 90 seconds, including debrief.
+
+An edge u→v costs 2. The heuristic values are h(u) = 5 and h(v) = 2; the current path to u has cost g = 3. After extending that path to v, how does its A* score f = g + h change, and is this edge consistent?
+
+- **A.** f rises from 8 to 9; the edge is consistent because the step costs 2.
+- **B.** f falls from 8 to 7; the edge is consistent because its cost is positive.
+- **C.** f stays at 8; the increase in g always exactly cancels the change in h.
+- **D.** f falls from 8 to 7; the edge is inconsistent because 5 > 2 + 2.
+
+**Answer:** D. f falls from 8 to 7; the edge is inconsistent because 5 > 2 + 2.
+
+Before the edge, f = 3 + 5 = 8. After paying the edge cost, g = 5 and f = 5 + 2 = 7. Consistency would require h(u) ≤ cost(u,v) + h(v), but 5 > 4. The falling score exposes the inconsistency; positive edge costs alone do not establish the condition.
+
+**Misconception:** Assuming f always increases because g increases, or confusing positive edge costs with consistency of the heuristic.
+
+**Facilitation:** Compute the new g before adding the new h. Then check the edge inequality separately and connect the two results to the monotonicity explanation.
 
 ### L01-C07 · Core · Check / reopen and propagate
 
@@ -428,46 +468,6 @@ Suggested rubric: yes. An admissible heuristic keeps path estimates optimistic, 
 
 **Facilitation:** Accept two or three sentences that connect the frontier argument to the concrete reopening trace. Keep the response ungraded; use it to diagnose whether students distinguish heuristic properties from implementation rules.
 
-### L01-O01 · Optional · Optional / justify a relaxed bound
-
-**Placement:** [After “Admissible means “never overestimate””](../04_Search_Part_2/index.html#/admissibility) · [Handout](../04_Search_Part_2/handout.html#chapter-admissibility)  
-**Time:** 90 seconds, including debrief.
-
-A robot moves horizontally or vertically on a grid, one unit per move, and must avoid obstacles. Which proposed heuristic is guaranteed admissible for every reachable state?
-
-- **A.** The length of any legal route already found from that state to the goal.
-- **B.** Manhattan distance plus 1, to compensate for possible obstacles.
-- **C.** Twice Manhattan distance when the map contains many obstacles.
-- **D.** Manhattan distance to the goal with the obstacles ignored.
-
-**Answer:** D. Manhattan distance to the goal with the obstacles ignored.
-
-Ignoring obstacles removes constraints while preserving the unit move costs, so the relaxed shortest path cannot cost more than the real shortest path. Its cost is Manhattan distance. A legal route supplies an upper bound, not necessarily a lower bound; adding 1 or multiplying by 2 can overestimate, including simple unobstructed cases.
-
-**Misconception:** Confusing the cost of a feasible solution with an admissible lower bound, or assuming an obstacle correction is safe without proof.
-
-**Facilitation:** Ask for the guarantee argument, not just the name Manhattan distance. Students can refute the other proposals with an unobstructed path or the goal itself.
-
-### L01-O03 · Optional · Optional / test an edge condition
-
-**Placement:** [After “Consistency: check how the estimate changes in one move”](../04_Search_Part_2/index.html#/consistency) · [Handout](../04_Search_Part_2/handout.html#chapter-consistency)  
-**Time:** 90 seconds, including debrief.
-
-An edge u→v costs 2. The heuristic values are h(u) = 5 and h(v) = 2; the current path to u has cost g = 3. After extending that path to v, how does its A* score f = g + h change, and is this edge consistent?
-
-- **A.** f rises from 8 to 9; the edge is consistent because the step costs 2.
-- **B.** f falls from 8 to 7; the edge is consistent because its cost is positive.
-- **C.** f stays at 8; the increase in g always exactly cancels the change in h.
-- **D.** f falls from 8 to 7; the edge is inconsistent because 5 > 2 + 2.
-
-**Answer:** D. f falls from 8 to 7; the edge is inconsistent because 5 > 2 + 2.
-
-Before the edge, f = 3 + 5 = 8. After paying the edge cost, g = 5 and f = 5 + 2 = 7. Consistency would require h(u) ≤ cost(u,v) + h(v), but 5 > 4. The falling score exposes the inconsistency; positive edge costs alone do not establish the condition.
-
-**Misconception:** Assuming f always increases because g increases, or confusing positive edge costs with consistency of the heuristic.
-
-**Facilitation:** Compute the new g before adding the new h. Then check the edge inequality separately and connect the two results to the monotonicity explanation.
-
 ## 05 · Constraint satisfaction · Part 1
 
 4 core + 2 optional. Core budget: approximately 7 minutes.
@@ -514,46 +514,6 @@ X₁ < 2 has scope {X₁}, so it is evaluable and false as soon as X₁ = 2. The
 
 **Facilitation:** Have students identify the failed scope and count the skipped leaves. Compare the branch with X₁ = 0, where plain DFS needs a later X₃ choice to expose the conflict.
 
-### L02-C03 · Core · Prediction / propagation to a fixed point
-
-**Placement:** [Before “Watch domains shrink and checks return”](../05_Constraints_Part_1/index.html#/gac-lab) · [Handout](../05_Constraints_Part_1/handout.html#chapter-gac-lab)  
-**Time:** 120 seconds, including debrief.
-
-A, B and C each start with domain {1,2,3,4}; the rules are A < B and B < C. Repeatedly remove values with no support in a rule, until no domain changes. What remains?
-
-- **A.** A = {1,2,3}, B = {2,3}, C = {2,3,4}.
-- **B.** A = {1,2}, B = {2,3}, C = {3,4}.
-- **C.** A = {1}, B = {2}, C = {3}: propagation chooses the smallest solution.
-- **D.** A = {1,2,3}, B = {1,2,3,4}, C = {2,3,4}.
-
-**Answer:** B. A = {1,2}, B = {2,3}, C = {3,4}.
-
-A < B removes A = 4 and B = 1. B < C removes B = 4 and forces C ≥ 3 once B ≥ 2. Rechecking A < B then removes A = 3, which has lost B = 4 as its only support. The fixed point is A {1,2}, B {2,3}, C {3,4}; propagation retains supported alternatives rather than choosing one solution.
-
-**Misconception:** Stopping after one pass, forgetting that a lost support can trigger another deletion, or treating filtering as value selection.
-
-**Facilitation:** Collect predictions, then run the GAC lab and pause when B loses 4. Ask which earlier value has just lost its last support.
-
-### L02-C04 · Core · Prediction / local support versus solution
-
-**Placement:** [Before “A partner for each rule is not one shared solution”](../05_Constraints_Part_1/index.html#/consistent-unsat) · [Handout](../05_Constraints_Part_1/handout.html#chapter-consistent-unsat)  
-**Time:** 120 seconds, including debrief.
-
-A, B and C each have domain {1,2}. The three separate binary rules are A = B, B = C and A ≠ C. What happens if we enforce arc consistency on each rule?
-
-- **A.** All domains become empty: arc consistency combines the two equalities into A = C.
-- **B.** A = 1 is removed, but A = 2 remains as a solution.
-- **C.** All values remain supported in each rule, although no total assignment satisfies all three.
-- **D.** All values remain, which proves that a solution exists.
-
-**Answer:** C. All values remain supported in each rule, although no total assignment satisfies all three.
-
-In either equality, a value is supported by the same value at the other variable. In A ≠ C, it is supported by the other value. No individual rule removes anything. Globally the equalities imply A = C, contradicting A ≠ C. Separate local supports need not fit into one common solution.
-
-**Misconception:** Assuming local supports can always be combined into a global solution, or attributing arbitrary logical inference to ordinary arc consistency.
-
-**Facilitation:** Ask students to give A = 1 a support in each adjacent rule, then explain why the supporting choices cannot satisfy the whole network together.
-
 ### L02-O01 · Optional · Optional / justify value ordering
 
 **Placement:** [After “Choose the next decision to reduce wasted work”](../05_Constraints_Part_1/index.html#/ordering) · [Handout](../05_Constraints_Part_1/handout.html#chapter-ordering)  
@@ -574,6 +534,26 @@ Choosing A = 2 conflicts with neither 1 nor 3, leaving two choices for B. Choosi
 
 **Facilitation:** Ask students to write the remaining domain of B under each tentative choice. Explain why an exhaustive solver still tries the other value later if needed.
 
+### L02-C03 · Core · Prediction / propagation to a fixed point
+
+**Placement:** [Before “Watch domains shrink and checks return”](../05_Constraints_Part_1/index.html#/gac-lab) · [Handout](../05_Constraints_Part_1/handout.html#chapter-gac-lab)  
+**Time:** 120 seconds, including debrief.
+
+A, B and C each start with domain {1,2,3,4}; the rules are A < B and B < C. Repeatedly remove values with no support in a rule, until no domain changes. What remains?
+
+- **A.** A = {1,2,3}, B = {2,3}, C = {2,3,4}.
+- **B.** A = {1,2}, B = {2,3}, C = {3,4}.
+- **C.** A = {1}, B = {2}, C = {3}: propagation chooses the smallest solution.
+- **D.** A = {1,2,3}, B = {1,2,3,4}, C = {2,3,4}.
+
+**Answer:** B. A = {1,2}, B = {2,3}, C = {3,4}.
+
+A < B removes A = 4 and B = 1. B < C removes B = 4 and forces C ≥ 3 once B ≥ 2. Rechecking A < B then removes A = 3, which has lost B = 4 as its only support. The fixed point is A {1,2}, B {2,3}, C {3,4}; propagation retains supported alternatives rather than choosing one solution.
+
+**Misconception:** Stopping after one pass, forgetting that a lost support can trigger another deletion, or treating filtering as value selection.
+
+**Facilitation:** Collect predictions, then run the GAC lab and pause when B loses 4. Ask which earlier value has just lost its last support.
+
 ### L02-O02 · Optional · Optional / trace a lost support
 
 **Placement:** [After “Deleting a partner can break an earlier check”](../05_Constraints_Part_1/index.html#/requeue) · [Handout](../05_Constraints_Part_1/handout.html#chapter-requeue)  
@@ -593,6 +573,26 @@ A = 3 needs a B value strictly greater than 3. Its only support was B = 4, which
 **Misconception:** Ignoring a support lost in another constraint, or replacing the strict inequality with equality.
 
 **Facilitation:** Ask students to identify the exact supporting value before naming the affected arc. This makes the requeue rule concrete.
+
+### L02-C04 · Core · Prediction / local support versus solution
+
+**Placement:** [Before “A partner for each rule is not one shared solution”](../05_Constraints_Part_1/index.html#/consistent-unsat) · [Handout](../05_Constraints_Part_1/handout.html#chapter-consistent-unsat)  
+**Time:** 120 seconds, including debrief.
+
+A, B and C each have domain {1,2}. The three separate binary rules are A = B, B = C and A ≠ C. What happens if we enforce arc consistency on each rule?
+
+- **A.** All domains become empty: arc consistency combines the two equalities into A = C.
+- **B.** A = 1 is removed, but A = 2 remains as a solution.
+- **C.** All values remain supported in each rule, although no total assignment satisfies all three.
+- **D.** All values remain, which proves that a solution exists.
+
+**Answer:** C. All values remain supported in each rule, although no total assignment satisfies all three.
+
+In either equality, a value is supported by the same value at the other variable. In A ≠ C, it is supported by the other value. No individual rule removes anything. Globally the equalities imply A = C, contradicting A ≠ C. Separate local supports need not fit into one common solution.
+
+**Misconception:** Assuming local supports can always be combined into a global solution, or attributing arbitrary logical inference to ordinary arc consistency.
+
+**Facilitation:** Ask students to give A = 1 a support in each adjacent rule, then explain why the supporting choices cannot satisfy the whole network together.
 
 ## 06 · Constraint satisfaction · Part 2
 
@@ -660,22 +660,6 @@ The increase is Δh = 3 − 1 = 2. The rule p = exp(−Δh/T) gives approximatel
 
 **Facilitation:** Have students compare u with each probability before opening the lab. Use the same proposed move and draw in both runs to isolate the effect of temperature.
 
-### L02-C08 · Core · Exit / compare evidence from two solvers
-
-**Placement:** [After “Build systematically—or repair a candidate”](../06_Constraints_Part_2/index.html#/summary) · [Handout](../06_Constraints_Part_2/handout.html#chapter-summary)  
-**Time:** 120 seconds, including debrief.
-
-Solver A exhaustively explores all branches of a finite CSP using sound pruning and finds no solution. Solver B makes 10,000 local-search moves, with restarts, and finds no solution. Which can conclude that the CSP is unsatisfiable, and why? Answer in two sentences.
-
-
-**Answer:** Suggested rubric (no automatic answer key)
-
-Suggested rubric: A can conclude unsatisfiability because exhaustive coverage with sound pruning rules out every possible solution. B cannot: a finite unsuccessful local search, even with restarts, may miss an existing solution. A single fully checked solution from either solver would instead prove satisfiability.
-
-**Misconception:** Confusing a large search budget or repeated failure with exhaustive coverage and an impossibility proof.
-
-**Facilitation:** Keep this response ungraded. Look for an explicit link between coverage and proof, rather than merely the names of the two methods.
-
 ### L02-O03 · Optional · Optional / escape a plateau
 
 **Placement:** [After “Cooling: explore first, then become more selective”](../06_Constraints_Part_2/index.html#/cooling) · [Handout](../06_Constraints_Part_2/handout.html#chapter-cooling)  
@@ -695,6 +679,22 @@ No neighbor has a lower score, so strict improvement cannot move. The stated equ
 **Misconception:** Confusing strict improvement with sideways moves, or interpreting a locally stuck candidate as a global optimum or proof of unsatisfiability.
 
 **Facilitation:** Sketch three candidates labelled 1 → 1 → 0. Ask which edge strict improvement refuses and what policy change would allow it.
+
+### L02-C08 · Core · Exit / compare evidence from two solvers
+
+**Placement:** [After “Build systematically—or repair a candidate”](../06_Constraints_Part_2/index.html#/summary) · [Handout](../06_Constraints_Part_2/handout.html#chapter-summary)  
+**Time:** 120 seconds, including debrief.
+
+Solver A exhaustively explores all branches of a finite CSP using sound pruning and finds no solution. Solver B makes 10,000 local-search moves, with restarts, and finds no solution. Which can conclude that the CSP is unsatisfiable, and why? Answer in two sentences.
+
+
+**Answer:** Suggested rubric (no automatic answer key)
+
+Suggested rubric: A can conclude unsatisfiability because exhaustive coverage with sound pruning rules out every possible solution. B cannot: a finite unsuccessful local search, even with restarts, may miss an existing solution. A single fully checked solution from either solver would instead prove satisfiability.
+
+**Misconception:** Confusing a large search budget or repeated failure with exhaustive coverage and an impossibility proof.
+
+**Facilitation:** Keep this response ungraded. Look for an explicit link between coverage and proof, rather than merely the names of the two methods.
 
 ## 07 · Introduction to machine learning · Part 1
 
@@ -762,26 +762,6 @@ Masking constructs the visible input, while the original recorded token supplies
 
 **Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
 
-### L03-C04 · Core · Prediction / reason about uncertainty
-
-**Placement:** [Before “Explore or exploit? Try three uncertain actions”](../07_Intro_ML_Part_1/index.html#/bandit-lab) · [Handout](../07_Intro_ML_Part_1/handout.html#chapter-bandit-lab)  
-**Time:** 120 seconds, including debrief.
-
-A bandit arm A rewarded 6 of 10 pulls, B rewarded 1 of 2, and C rewarded 0 of 1. Rewards are noisy. A rule now always picks A and never samples the other arms. What can go wrong?
-
-- **A.** The 6/10 rate establishes A’s true reward probability exactly, so no better arm can be missed.
-- **B.** Early noisy results may hide a better arm; occasionally sampling other arms can reveal it.
-- **C.** C’s one zero reward proves that it cannot be the best arm.
-- **D.** Trying B instead guarantees a larger reward on the very next pull.
-
-**Answer:** B. Early noisy results may hide a better arm; occasionally sampling other arms can reveal it.
-
-A has the highest observed rate, but finite noisy samples do not establish the arms’ true probabilities. Exploiting A forever may leave a better option poorly measured. Exploration gathers information and can cost immediate reward; it does not guarantee a better next outcome.
-
-**Misconception:** Treating small-sample estimates as known true rewards, or expecting exploration to guarantee immediate improvement.
-
-**Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
-
 ### L03-O01 · Optional · Optional / separate two learning issues
 
 **Placement:** [After “The same task can arrive in different-looking data”](../07_Intro_ML_Part_1/index.html#/domain-shift) · [Handout](../07_Intro_ML_Part_1/handout.html#chapter-domain-shift)  
@@ -799,6 +779,26 @@ A system learns from labeled scans at hospital A and unlabeled scans at hospital
 Semi-supervision describes how labeled and unlabeled examples are used. Domain shift describes a difference between training/deployment distributions. They can coexist. A different scanner does not itself establish label errors, and adaptation still needs appropriate assumptions and evaluation.
 
 **Misconception:** Conflating supervision quality with distribution change, or assuming extra unlabeled data automatically fixes it.
+
+**Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
+
+### L03-C04 · Core · Prediction / reason about uncertainty
+
+**Placement:** [Before “Explore or exploit? Try three uncertain actions”](../07_Intro_ML_Part_1/index.html#/bandit-lab) · [Handout](../07_Intro_ML_Part_1/handout.html#chapter-bandit-lab)  
+**Time:** 120 seconds, including debrief.
+
+A bandit arm A rewarded 6 of 10 pulls, B rewarded 1 of 2, and C rewarded 0 of 1. Rewards are noisy. A rule now always picks A and never samples the other arms. What can go wrong?
+
+- **A.** The 6/10 rate establishes A’s true reward probability exactly, so no better arm can be missed.
+- **B.** Early noisy results may hide a better arm; occasionally sampling other arms can reveal it.
+- **C.** C’s one zero reward proves that it cannot be the best arm.
+- **D.** Trying B instead guarantees a larger reward on the very next pull.
+
+**Answer:** B. Early noisy results may hide a better arm; occasionally sampling other arms can reveal it.
+
+A has the highest observed rate, but finite noisy samples do not establish the arms’ true probabilities. Exploiting A forever may leave a better option poorly measured. Exploration gathers information and can cost immediate reward; it does not guarantee a better next outcome.
+
+**Misconception:** Treating small-sample estimates as known true rewards, or expecting exploration to guarantee immediate improvement.
 
 **Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
 
@@ -828,42 +828,6 @@ n=60 is the number of observations and m=2 is the number of predictors. The desi
 
 **Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
 
-### L03-C06 · Core · Prediction / detect evaluation leakage
-
-**Placement:** [Before “Data leakage lets evaluation information enter preparation”](../08_Intro_ML_Part_2/index.html#/leakage) · [Handout](../08_Intro_ML_Part_2/handout.html#chapter-leakage)  
-**Time:** 120 seconds, including debrief.
-
-An engineer computes a feature mean from all 1,000 rows, uses it to scale the inputs, and only then splits into training and test sets. Test targets never enter fitting. Is the final test independent of model preparation?
-
-- **A.** Yes: preprocessing cannot leak information unless it uses test targets.
-- **B.** Yes: a random split makes every earlier preparation step independent.
-- **C.** Yes, provided the best model is also selected using the test score.
-- **D.** No: test inputs influenced learned preprocessing; fit that preprocessing on training data only.
-
-**Answer:** D. No: test inputs influenced learned preprocessing; fit that preprocessing on training data only.
-
-The preprocessing mean is learned from data. Computing it before splitting lets held-out inputs influence preparation, even without using their targets. Split first, fit preprocessing and model parameters on training data, use validation for choices, and reserve the final test for assessment.
-
-**Misconception:** Believing leakage requires target labels, or that a later random split undoes earlier information sharing.
-
-**Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
-
-### L03-C07 · Core · Exit / justify model selection and evaluation
-
-**Placement:** [After “A complete prediction problem follows this chain”](../08_Intro_ML_Part_2/index.html#/summary) · [Handout](../08_Intro_ML_Part_2/handout.html#chapter-summary)  
-**Time:** 150 seconds, including debrief.
-
-Two polynomial models have training/validation errors: degree 2 = (0.08, 0.10), degree 9 = (0.01, 0.35). Choose a model for new fields, justify your choice, and say which data should provide the final performance estimate.
-
-
-**Answer:** Suggested rubric (no automatic answer key)
-
-Suggested rubric: prefer degree 2 because its validation error is lower despite a worse training fit. Degree 9’s low training error does not establish better generalization. Once all choices are fixed, use an untouched test set representative of the intended new fields to estimate final performance.
-
-**Misconception:** Selecting only by training error, or reusing the validation results that guided model choice as an untouched final test.
-
-**Facilitation:** Ask for a short justification that separates training fit, validation-based choice and final testing.
-
 ### L03-O02 · Optional · Optional / distinguish θ from Θ
 
 **Placement:** [After “A hypothesis space contains the allowed choices”](../08_Intro_ML_Part_2/index.html#/hypothesis-space) · [Handout](../08_Intro_ML_Part_2/handout.html#chapter-hypothesis-space)  
@@ -881,6 +845,26 @@ We choose the family fθ(x)=ax²+bx+c, then fitting changes θ from (1,0,0) to (
 The family fixes the functional form and Θ describes its permitted coefficient settings. Both triples lie in ℝ³ and select functions from the same family. Choosing a different maximum polynomial degree is a model-family or hyperparameter choice rather than this coefficient update.
 
 **Misconception:** Confusing one fitted parameter setting with the entire hypothesis space or the chosen model family.
+
+**Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
+
+### L03-C06 · Core · Prediction / detect evaluation leakage
+
+**Placement:** [Before “Data leakage lets evaluation information enter preparation”](../08_Intro_ML_Part_2/index.html#/leakage) · [Handout](../08_Intro_ML_Part_2/handout.html#chapter-leakage)  
+**Time:** 120 seconds, including debrief.
+
+An engineer computes a feature mean from all 1,000 rows, uses it to scale the inputs, and only then splits into training and test sets. Test targets never enter fitting. Is the final test independent of model preparation?
+
+- **A.** Yes: preprocessing cannot leak information unless it uses test targets.
+- **B.** Yes: a random split makes every earlier preparation step independent.
+- **C.** Yes, provided the best model is also selected using the test score.
+- **D.** No: test inputs influenced learned preprocessing; fit that preprocessing on training data only.
+
+**Answer:** D. No: test inputs influenced learned preprocessing; fit that preprocessing on training data only.
+
+The preprocessing mean is learned from data. Computing it before splitting lets held-out inputs influence preparation, even without using their targets. Split first, fit preprocessing and model parameters on training data, use validation for choices, and reserve the final test for assessment.
+
+**Misconception:** Believing leakage requires target labels, or that a later random split undoes earlier information sharing.
 
 **Facilitation:** Ask students to commit to a choice, explain the relevant evidence, and compare a plausible distractor before revealing the answer.
 
@@ -904,11 +888,47 @@ B checks both intended changes: 2024 is later than the training years, and field
 
 **Facilitation:** Ask what each option tests: later time, unseen fields, both, or neither. Then connect the test split to the intended prediction task.
 
+### L03-C07 · Core · Exit / justify model selection and evaluation
+
+**Placement:** [After “A complete prediction problem follows this chain”](../08_Intro_ML_Part_2/index.html#/summary) · [Handout](../08_Intro_ML_Part_2/handout.html#chapter-summary)  
+**Time:** 150 seconds, including debrief.
+
+Two polynomial models have training/validation errors: degree 2 = (0.08, 0.10), degree 9 = (0.01, 0.35). Choose a model for new fields, justify your choice, and say which data should provide the final performance estimate.
+
+
+**Answer:** Suggested rubric (no automatic answer key)
+
+Suggested rubric: prefer degree 2 because its validation error is lower despite a worse training fit. Degree 9’s low training error does not establish better generalization. Once all choices are fixed, use an untouched test set representative of the intended new fields to estimate final performance.
+
+**Misconception:** Selecting only by training error, or reusing the validation results that guided model choice as an untouched final test.
+
+**Facilitation:** Ask for a short justification that separates training fit, validation-based choice and final testing.
+
 ## 09 · Regression · Part 1
 
 5 core + 1 optional. Core budget: approximately 10 minutes.
 
 [Core import](imports/09_Regression_Part_1.xlsx) · [Optional import](imports/optional/09_Regression_Part_1_optional.xlsx)
+
+### L04-O01 · Optional · Reasoning / rescale an input
+
+**Placement:** [After “Make the approximation explicit: add a random error”](../09_Regression_Part_1/index.html#/line) · [Handout](../09_Regression_Part_1/handout.html#chapter-line)  
+**Time:** 120 seconds, including debrief.
+
+A toy model predicts yield = 2 + 3x, where x is fertilizer in kilograms. We express the same input as z = 1000x grams. Which model gives exactly the same predictions?
+
+- **A.** Yield = 2000 + 3000z.
+- **B.** Yield = 2 + 3000z.
+- **C.** Yield = 0.002 + 3z.
+- **D.** Yield = 2 + 0.003z.
+
+**Answer:** D. Yield = 2 + 0.003z.
+
+Substitute x = z/1000: 2 + 3(z/1000) = 2 + 0.003z. Rescaling an input changes the numerical slope and its units, while the response predictions and intercept stay the same.
+
+**Misconception:** Confusing distinct regression quantities or drawing a stronger conclusion than the evidence supports.
+
+**Facilitation:** Choose an answer, justify it using the stated numbers or definition, and explain why one plausible alternative fails.
 
 ### L04-C01 · Core · Reasoning / residual cancellation
 
@@ -1010,26 +1030,6 @@ The more flexible candidate improves training fit but worsens validation predict
 
 **Facilitation:** Choose an answer, justify it using the stated numbers or definition, and explain why one plausible alternative fails.
 
-### L04-O01 · Optional · Reasoning / rescale an input
-
-**Placement:** [After “Make the approximation explicit: add a random error”](../09_Regression_Part_1/index.html#/line) · [Handout](../09_Regression_Part_1/handout.html#chapter-line)  
-**Time:** 120 seconds, including debrief.
-
-A toy model predicts yield = 2 + 3x, where x is fertilizer in kilograms. We express the same input as z = 1000x grams. Which model gives exactly the same predictions?
-
-- **A.** Yield = 2000 + 3000z.
-- **B.** Yield = 2 + 3000z.
-- **C.** Yield = 0.002 + 3z.
-- **D.** Yield = 2 + 0.003z.
-
-**Answer:** D. Yield = 2 + 0.003z.
-
-Substitute x = z/1000: 2 + 3(z/1000) = 2 + 0.003z. Rescaling an input changes the numerical slope and its units, while the response predictions and intercept stay the same.
-
-**Misconception:** Confusing distinct regression quantities or drawing a stronger conclusion than the evidence supports.
-
-**Facilitation:** Choose an answer, justify it using the stated numbers or definition, and explain why one plausible alternative fails.
-
 ## 10 · Regression · Part 2
 
 4 core + 2 optional. Core budget: approximately 8 minutes.
@@ -1076,42 +1076,6 @@ The p-value is a tail probability conditional on the null model and its assumpti
 
 **Facilitation:** Choose an answer, justify it using the stated numbers or definition, and explain why one plausible alternative fails.
 
-### L04-C08 · Core · Reasoning / interpret adjustment
-
-**Placement:** [After “Try the same data with and without temperature”](../10_Regression_Part_2/index.html#/adjustment-lab) · [Handout](../10_Regression_Part_2/handout.html#chapter-adjustment-lab)  
-**Time:** 120 seconds, including debrief.
-
-An ice-cream coefficient is positive with p = 0.001. After adding temperature, it is smaller with p = 0.40. What may we conclude?
-
-- **A.** The conditional association is weaker; a shared-temperature explanation is plausible, but causality is not settled.
-- **B.** The new p-value proves that ice cream has exactly zero causal effect.
-- **C.** The original significant coefficient proves a direct causal effect despite the adjustment.
-- **D.** The coefficient must stay unchanged when a correlated predictor is added.
-
-**Answer:** A. The conditional association is weaker; a shared-temperature explanation is plausible, but causality is not settled.
-
-The adjusted coefficient compares sales while holding temperature fixed, a different comparison. The change is compatible with confounding; lack of significance does not prove a zero effect or validate the causal mechanism.
-
-**Misconception:** Confusing distinct regression quantities or drawing a stronger conclusion than the evidence supports.
-
-**Facilitation:** Choose an answer, justify it using the stated numbers or definition, and explain why one plausible alternative fails.
-
-### L04-C09 · Core · Reasoning / connect fit, evaluation and causality
-
-**Placement:** [After “Fit carefully. Evaluate separately. Interpret precisely.”](../10_Regression_Part_2/index.html#/summary) · [Handout](../10_Regression_Part_2/handout.html#chapter-summary)  
-**Time:** 120 seconds, including debrief.
-
-Degree 1 has training/validation RMSE (0.20, 0.22); degree 9 has (0.02, 0.60). Recommend a degree, name the data for final assessment, and explain why a significant slope would not prove causation.
-
-
-**Answer:** Suggested rubric (no automatic answer key)
-
-Prefer degree 1 using validation evidence; assess the fixed procedure on a genuinely held-out test set. A slope test concerns association under assumptions, while causal claims require study design and control of common causes.
-
-**Misconception:** Confusing distinct regression quantities or drawing a stronger conclusion than the evidence supports.
-
-**Facilitation:** Ask for three short linked statements: choice, final assessment, and causal limitation. Accept sound reasoning rather than exact wording.
-
 ### L04-O02 · Optional · Reasoning / compare interval evidence
 
 **Placement:** [After “A confidence interval adds an uncertainty margin to the slope”](../10_Regression_Part_2/index.html#/interval) · [Handout](../10_Regression_Part_2/handout.html#chapter-interval)  
@@ -1152,6 +1116,42 @@ One area column is an exact multiple of the other, so the design lacks full colu
 
 **Facilitation:** Choose an answer, justify it using the stated numbers or definition, and explain why one plausible alternative fails.
 
+### L04-C08 · Core · Reasoning / interpret adjustment
+
+**Placement:** [After “Try the same data with and without temperature”](../10_Regression_Part_2/index.html#/adjustment-lab) · [Handout](../10_Regression_Part_2/handout.html#chapter-adjustment-lab)  
+**Time:** 120 seconds, including debrief.
+
+An ice-cream coefficient is positive with p = 0.001. After adding temperature, it is smaller with p = 0.40. What may we conclude?
+
+- **A.** The conditional association is weaker; a shared-temperature explanation is plausible, but causality is not settled.
+- **B.** The new p-value proves that ice cream has exactly zero causal effect.
+- **C.** The original significant coefficient proves a direct causal effect despite the adjustment.
+- **D.** The coefficient must stay unchanged when a correlated predictor is added.
+
+**Answer:** A. The conditional association is weaker; a shared-temperature explanation is plausible, but causality is not settled.
+
+The adjusted coefficient compares sales while holding temperature fixed, a different comparison. The change is compatible with confounding; lack of significance does not prove a zero effect or validate the causal mechanism.
+
+**Misconception:** Confusing distinct regression quantities or drawing a stronger conclusion than the evidence supports.
+
+**Facilitation:** Choose an answer, justify it using the stated numbers or definition, and explain why one plausible alternative fails.
+
+### L04-C09 · Core · Reasoning / connect fit, evaluation and causality
+
+**Placement:** [After “Fit carefully. Evaluate separately. Interpret precisely.”](../10_Regression_Part_2/index.html#/summary) · [Handout](../10_Regression_Part_2/handout.html#chapter-summary)  
+**Time:** 120 seconds, including debrief.
+
+Degree 1 has training/validation RMSE (0.20, 0.22); degree 9 has (0.02, 0.60). Recommend a degree, name the data for final assessment, and explain why a significant slope would not prove causation.
+
+
+**Answer:** Suggested rubric (no automatic answer key)
+
+Prefer degree 1 using validation evidence; assess the fixed procedure on a genuinely held-out test set. A slope test concerns association under assumptions, while causal claims require study design and control of common causes.
+
+**Misconception:** Confusing distinct regression quantities or drawing a stronger conclusion than the evidence supports.
+
+**Facilitation:** Ask for three short linked statements: choice, final assessment, and causal limitation. Accept sound reasoning rather than exact wording.
+
 ## 11 · Classification · Part 1
 
 6 core + 2 optional. Core budget: approximately 12 minutes.
@@ -1175,6 +1175,26 @@ Email classes are coded billing = 0, delivery = 1 and technical = 2. A regressio
 Class codes name categories. A numeric distance between arbitrary codes has no intrinsic meaning, and recoding the same categories should not change the task.
 
 **Misconception:** Confusing classification with regression.
+
+**Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
+
+### L05-O01 · Optional · Apply the concept to a concrete case
+
+**Placement:** [After “If we knew the true probabilities, which label should we choose?”](../11_Classification_Part_1/index.html#/bayes-rule) · [Handout](../11_Classification_Part_1/handout.html#chapter-bayes-rule)  
+**Time:** 120 seconds, including debrief.
+
+P(class 1 | x)=0.30. A false positive costs 1 and a false negative costs 4; correct decisions cost 0. Which decision minimizes expected loss?
+
+- **A.** Predict 0 because 0.30 is below 0.50.
+- **B.** Predict 0 because its expected loss is 0.30.
+- **C.** Both decisions have the same expected loss.
+- **D.** Predict 1: its expected loss is 0.70, versus 1.20 for predicting 0.
+
+**Answer:** D. Predict 1: its expected loss is 0.70, versus 1.20 for predicting 0.
+
+Predicting 1 is wrong with probability 0.70 and costs 1 then. Predicting 0 is wrong with probability 0.30 and costs 4 then. Compare 0.70×1 with 0.30×4.
+
+**Misconception:** Assuming one threshold is best for every application.
 
 **Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
 
@@ -1238,6 +1258,26 @@ Naive Bayes assumes feature independence given a class. Under independence the j
 
 **Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
 
+### L05-O02 · Optional · Apply the concept to a concrete case
+
+**Placement:** [After “How do we estimate each feature distribution?”](../11_Classification_Part_1/index.html#/feature-distributions) · [Handout](../11_Classification_Part_1/handout.html#chapter-feature-distributions)  
+**Time:** 120 seconds, including debrief.
+
+A categorical feature has 3 possible values. In a class with 5 training cases, one value is never observed. With additive smoothing α=1, what probability is assigned to that value?
+
+- **A.** (0 + 1)/(5 + 3) = 1/8.
+- **B.** (0 + 1)/(5 + 1) = 1/6.
+- **C.** 0/5 = 0.
+- **D.** 1/3, regardless of the other observed counts.
+
+**Answer:** A. (0 + 1)/(5 + 3) = 1/8.
+
+Add one pseudo-count to each of the three categories, so the numerator becomes 1 and the denominator becomes 5+3=8.
+
+**Misconception:** Equating “not seen in this sample” with “impossible”.
+
+**Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
+
 ### L05-C05 · Core · Apply the concept to a concrete case
 
 **Placement:** [Before “Try the sigmoid: change the score, then read the label”](../11_Classification_Part_1/index.html#/logistic-lab) · [Handout](../11_Classification_Part_1/handout.html#chapter-logistic-lab)  
@@ -1278,46 +1318,6 @@ For y=1 use p, and for y=0 use 1−p. Thus A gives 0.9×0.1=0.09 and B gives 0.6
 
 **Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
 
-### L05-O01 · Optional · Apply the concept to a concrete case
-
-**Placement:** [After “If we knew the true probabilities, which label should we choose?”](../11_Classification_Part_1/index.html#/bayes-rule) · [Handout](../11_Classification_Part_1/handout.html#chapter-bayes-rule)  
-**Time:** 120 seconds, including debrief.
-
-P(class 1 | x)=0.30. A false positive costs 1 and a false negative costs 4; correct decisions cost 0. Which decision minimizes expected loss?
-
-- **A.** Predict 0 because 0.30 is below 0.50.
-- **B.** Predict 0 because its expected loss is 0.30.
-- **C.** Both decisions have the same expected loss.
-- **D.** Predict 1: its expected loss is 0.70, versus 1.20 for predicting 0.
-
-**Answer:** D. Predict 1: its expected loss is 0.70, versus 1.20 for predicting 0.
-
-Predicting 1 is wrong with probability 0.70 and costs 1 then. Predicting 0 is wrong with probability 0.30 and costs 4 then. Compare 0.70×1 with 0.30×4.
-
-**Misconception:** Assuming one threshold is best for every application.
-
-**Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
-
-### L05-O02 · Optional · Apply the concept to a concrete case
-
-**Placement:** [After “How do we estimate each feature distribution?”](../11_Classification_Part_1/index.html#/feature-distributions) · [Handout](../11_Classification_Part_1/handout.html#chapter-feature-distributions)  
-**Time:** 120 seconds, including debrief.
-
-A categorical feature has 3 possible values. In a class with 5 training cases, one value is never observed. With additive smoothing α=1, what probability is assigned to that value?
-
-- **A.** (0 + 1)/(5 + 3) = 1/8.
-- **B.** (0 + 1)/(5 + 1) = 1/6.
-- **C.** 0/5 = 0.
-- **D.** 1/3, regardless of the other observed counts.
-
-**Answer:** A. (0 + 1)/(5 + 3) = 1/8.
-
-Add one pseudo-count to each of the three categories, so the numerator becomes 1 and the denominator becomes 5+3=8.
-
-**Misconception:** Equating “not seen in this sample” with “impossible”.
-
-**Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
-
 ## 12 · Classification · Part 2
 
 3 core + 1 optional. Core budget: approximately 7 minutes.
@@ -1341,6 +1341,26 @@ The 3 nearest neighbors have (class, distance): (0, 0.1), (1, 0.5), (1, 0.6). Wh
 Uniform voting counts two class-1 neighbors against one class-0 neighbor. Inverse-distance totals are 10 for class 0 and about 3.67 for class 1.
 
 **Misconception:** Ignoring the majority of the selected neighbors.
+
+**Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
+
+### L05-O03 · Optional · Apply the concept to a concrete case
+
+**Placement:** [After “KNN regression: see every target in the average”](../12_Classification_Part_2/index.html#/regression-lab) · [Handout](../12_Classification_Part_2/handout.html#chapter-regression-lab)  
+**Time:** 120 seconds, including debrief.
+
+A KNN regressor selects targets 2, 6 and 10 with weights 2, 1 and 1. What prediction does the weighted-neighbor mean return?
+
+- **A.** 6, because KNN always takes the ordinary mean.
+- **B.** 20, because weights multiply the targets.
+- **C.** 4, because only the largest weight matters.
+- **D.** (2×2 + 1×6 + 1×10)/(2 + 1 + 1) = 5.
+
+**Answer:** D. (2×2 + 1×6 + 1×10)/(2 + 1 + 1) = 5.
+
+A weighted mean divides the weighted sum of targets by the sum of weights. Here the numerator is 20 and the denominator is 4.
+
+**Misconception:** Summing neighbors’ values without dividing by their number.
 
 **Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
 
@@ -1379,26 +1399,6 @@ Urgent recall is zero. Choose K, thresholds and preprocessing using training/val
 **Misconception:** Thinking accuracy alone describes every consequence of a classifier.
 
 **Facilitation:** Discuss in pairs. Ask for one metric, one development decision and one final-assessment rule.
-
-### L05-O03 · Optional · Apply the concept to a concrete case
-
-**Placement:** [After “KNN regression: see every target in the average”](../12_Classification_Part_2/index.html#/regression-lab) · [Handout](../12_Classification_Part_2/handout.html#chapter-regression-lab)  
-**Time:** 120 seconds, including debrief.
-
-A KNN regressor selects targets 2, 6 and 10 with weights 2, 1 and 1. What prediction does the weighted-neighbor mean return?
-
-- **A.** 6, because KNN always takes the ordinary mean.
-- **B.** 20, because weights multiply the targets.
-- **C.** 4, because only the largest weight matters.
-- **D.** (2×2 + 1×6 + 1×10)/(2 + 1 + 1) = 5.
-
-**Answer:** D. (2×2 + 1×6 + 1×10)/(2 + 1 + 1) = 5.
-
-A weighted mean divides the weighted sum of targets by the sum of weights. Here the numerator is 20 and the denominator is 4.
-
-**Misconception:** Summing neighbors’ values without dividing by their number.
-
-**Facilitation:** Ask students to compute or reason individually, compare with a neighbor, then explain why the tempting alternative fails.
 
 ## 13 · Classification · Part 3
 
@@ -1578,6 +1578,26 @@ The class −1 heights are 2 and 1. The class +1 heights are 4 and 5. The thresh
 
 **Facilitation:** Invite a guess before teaching the idea. Ask one student for their reasoning, then use the next explanation or demonstration to revisit the answer. Do not grade prior knowledge.
 
+### L06-O02 · Optional · Optional / basic extension
+
+**Placement:** [After “The dual chooses one multiplier per training point”](../15_Classification_Part_5/index.html#/dual) · [Handout](../15_Classification_Part_5/handout.html#chapter-dual)  
+**Time:** 90 seconds, including debrief.
+
+Four training points have labels (+1, +1, −1, −1). The hard-margin dual requires every aᵢ ≥ 0 and Σᵢ aᵢyᵢ = 0. Which multiplier vector satisfies both constraints?
+
+- **A.** (0.50, 0.25, 0.50, 0)
+- **B.** (0.50, 0.25, 1.00, −0.25)
+- **C.** (0.50, 0.25, 0.75, 0)
+- **D.** (0.50, 0, 0.25, 0)
+
+**Answer:** C. (0.50, 0.25, 0.75, 0)
+
+For the third vector, the positive-class multipliers add to 0.75 and the negative-class multipliers also add to 0.75. The second vector balances the signed sum but contains a negative multiplier.
+
+**Misconception:** Checking label balance without checking that every multiplier is nonnegative.
+
+**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
+
 ### L06-C08 · Core · Prediction / intuition
 
 **Placement:** [After “The Kernel Trick replaces the mapped inner product”](../15_Classification_Part_5/index.html#/kernel-replacement) · [Handout](../15_Classification_Part_5/handout.html#chapter-kernel-replacement)  
@@ -1613,26 +1633,6 @@ Both points have height 2, so any threshold assigns them the same prediction. Ei
 **Misconception:** Assuming a nonlinear feature automatically distinguishes all points with different labels.
 
 **Facilitation:** Accept a short answer in the student’s own words. Use a few responses to identify what needs revisiting; do not grade terminology.
-
-### L06-O02 · Optional · Optional / basic extension
-
-**Placement:** [After “The dual chooses one multiplier per training point”](../15_Classification_Part_5/index.html#/dual) · [Handout](../15_Classification_Part_5/handout.html#chapter-dual)  
-**Time:** 90 seconds, including debrief.
-
-Four training points have labels (+1, +1, −1, −1). The hard-margin dual requires every aᵢ ≥ 0 and Σᵢ aᵢyᵢ = 0. Which multiplier vector satisfies both constraints?
-
-- **A.** (0.50, 0.25, 0.50, 0)
-- **B.** (0.50, 0.25, 1.00, −0.25)
-- **C.** (0.50, 0.25, 0.75, 0)
-- **D.** (0.50, 0, 0.25, 0)
-
-**Answer:** C. (0.50, 0.25, 0.75, 0)
-
-For the third vector, the positive-class multipliers add to 0.75 and the negative-class multipliers also add to 0.75. The second vector balances the signed sum but contains a negative multiplier.
-
-**Misconception:** Checking label balance without checking that every multiplier is nonnegative.
-
-**Facilitation:** Give students a moment to answer, then explain the correct choice in everyday language and address the misconception.
 
 ### L06-O03 · Optional · Optional / basic extension
 
@@ -1679,6 +1679,26 @@ The useful features depend on the goal. Error codes and symptoms are more direct
 **Misconception:** There is one natural grouping, or adding features always improves clustering.
 
 **Facilitation:** Ask which features students would choose if the goal changed to scheduling technicians.
+
+### L07-O01 · Optional · Connect a centroid update to the objective
+
+**Placement:** [After “Step 2 fixes the assignments”](../15_Clustering_Part_1/index.html#/update) · [Handout](../15_Clustering_Part_1/handout.html#chapter-update)  
+**Time:** 105 seconds, including debrief.
+
+A K-means cluster currently contains points 1, 2 and 6 on a line. Its old center is 2. Hold the assignments fixed and update the center. What is the new center, and how does this cluster's sum of squared distances change?
+
+- **A.** Center 2. The sum stays at 17.
+- **B.** Center 3. The sum rises from 14 to 17.
+- **C.** Center 3. The sum falls from 5 to 4.
+- **D.** Center 3. The sum falls from 17 to 14.
+
+**Answer:** D. Center 3. The sum falls from 17 to 14.
+
+The updated center is the mean, (1 + 2 + 6)/3 = 3. The old squared distances sum to 1 + 0 + 16 = 17. The new ones sum to 4 + 1 + 9 = 14.
+
+**Misconception:** Using the median or ordinary distances when the K-means objective uses squared distances.
+
+**Facilitation:** Ask which answer would apply if the objective were the sum of absolute distances instead.
 
 ### L07-C02 · Core · Trace one K-means iteration
 
@@ -1739,26 +1759,6 @@ The score is (4 − 6)/max(6, 4) = −1/3. The negative numerator means the poin
 **Misconception:** Reversing the subtraction, dividing by the smaller distance, or misreading the negative sign.
 
 **Facilitation:** Ask students to say which distance belongs in the denominator and what a score of zero would mean.
-
-### L07-O01 · Optional · Connect a centroid update to the objective
-
-**Placement:** [After “Step 2 fixes the assignments”](../15_Clustering_Part_1/index.html#/update) · [Handout](../15_Clustering_Part_1/handout.html#chapter-update)  
-**Time:** 105 seconds, including debrief.
-
-A K-means cluster currently contains points 1, 2 and 6 on a line. Its old center is 2. Hold the assignments fixed and update the center. What is the new center, and how does this cluster's sum of squared distances change?
-
-- **A.** Center 2. The sum stays at 17.
-- **B.** Center 3. The sum rises from 14 to 17.
-- **C.** Center 3. The sum falls from 5 to 4.
-- **D.** Center 3. The sum falls from 17 to 14.
-
-**Answer:** D. Center 3. The sum falls from 17 to 14.
-
-The updated center is the mean, (1 + 2 + 6)/3 = 3. The old squared distances sum to 1 + 0 + 16 = 17. The new ones sum to 4 + 1 + 9 = 14.
-
-**Misconception:** Using the median or ordinary distances when the K-means objective uses squared distances.
-
-**Facilitation:** Ask which answer would apply if the objective were the sum of absolute distances instead.
 
 ## 17 · Clustering · Part 2
 
@@ -1854,13 +1854,113 @@ Start with four singleton clusters. At height 3 the first tree has completed two
 
 ## 19 · Feature analysis · Part 1
 
-1 core + 1 optional. Core budget: approximately 1.91667 minutes.
+6 core + 0 optional. Core budget: approximately 8.41667 minutes.
 
 [Core import](imports/18_Feature_Analysis_Part_1.xlsx) · [Optional import](imports/optional/18_Feature_Analysis_Part_1_optional.xlsx)
 
+### L07-C12 · Core · Which features keep the information?
+
+**Placement:** [After “Feature space in six dimensions”](../18_Feature_Analysis_Part_1/index.html#/feature-space-6d) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-feature-space-6d)  
+**Time:** 105 seconds, including debrief.
+
+Each machine run is stored as four features: peak temperature, idle temperature, the difference (peak minus idle), and the average of peak and idle. Run A has a peak of 80 and an idle temperature of 50. Run B has a peak of 76 and an idle temperature of 46. Which statement is correct?
+
+- **A.** Only the peak and idle temperatures count as entries in the original vector. Both runs have the same difference.
+- **B.** Each original vector has four entries. The two runs have different differences between peak and idle.
+- **C.** Each original vector has four entries. Both runs have the same difference. With the difference and average together, you can recover the peak and idle temperatures.
+- **D.** Each original vector has four entries. The difference and average tell the runs apart. To recover both temperatures, you still need one of the original readings.
+
+**Answer:** C. Each original vector has four entries. Both runs have the same difference. With the difference and average together, you can recover the peak and idle temperatures.
+
+Each original vector has four entries, even though two are derived. Both runs have difference 30, so keeping just that value makes them identical. Their averages are 65 and 61. Given the difference and average, add half the difference to the average to recover the peak. Subtract half the difference to recover the idle temperature.
+
+**Misconception:** Assuming derived coordinates do not count as vector entries, or assuming a new representation always loses information.
+
+**Facilitation:** Have students calculate the difference and average for each run, then reconstruct both temperatures from these two values.
+
+### L07-C17 · Core · Recognize bases of the 2D plane
+
+**Placement:** [After “Basis and orthogonality”](../18_Feature_Analysis_Part_1/index.html#/space-basis) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-space-basis)  
+**Time:** 75 seconds, including debrief.
+
+Which drawings show a basis for the 2D plane? Choose one combination.
+
+- **A.** Drawing C only.
+- **B.** Drawings A and C.
+- **C.** Drawings A, C and D.
+- **D.** Drawings A, C and E.
+
+**Answer:** B. Drawings A and C.
+
+A and C each show two non-collinear vectors, so their two independent directions span the plane. B has one vector. D has two opposite, collinear vectors and spans a line. E spans the plane, but three vectors in two dimensions are linearly dependent.
+
+**Misconception:** Assuming a basis must be orthogonal, or assuming that any spanning set is a basis.
+
+**Facilitation:** Ask why the non-perpendicular arrows in A work and why the spanning set in E fails.
+
+### L07-C13 · Core · Recognize an eigenvector by its direction
+
+**Placement:** [After “Eigenvectors and eigenvalues”](../18_Feature_Analysis_Part_1/index.html#/eigen-recap) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-eigen-recap)  
+**Time:** 60 seconds, including debrief.
+
+A matrix A sends the arrow (1, 0) to (2, 1). Is (1, 0) an eigenvector of A?
+
+- **A.** Yes. Its first coordinate doubled, so the eigenvalue is 2.
+- **B.** Yes. Its output is nonzero.
+- **C.** No. The output is not parallel to the input arrow.
+- **D.** No. An eigenvector would have to remain exactly (1, 0).
+
+**Answer:** C. No. The output is not parallel to the input arrow.
+
+Every multiple of (1, 0) has second coordinate 0. The output (2, 1) has second coordinate 1, so the arrow turned. An eigenvector can change length or reverse without leaving its line.
+
+**Misconception:** Checking only one coordinate, or expecting an eigenvector to stay unchanged.
+
+**Facilitation:** Sketch the two arrows with their tails at the origin.
+
+### L07-C11 · Core · Find the main direction of a diagonal cloud
+
+**Placement:** [After “A cloud that follows a diagonal”](../18_Feature_Analysis_Part_1/index.html#/rotated-lab) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-rotated-lab)  
+**Time:** 75 seconds, including debrief.
+
+The parcel measurements form a diagonal cloud. How could we find the single direction that best captures its spread?
+
+- **A.** Compute the variance of each original feature and use whichever feature axis has the larger variance.
+- **B.** Project onto different unit directions and choose the one with the largest variance of the projected values.
+- **C.** Divide each feature by its mean and use the direction from the origin to the new mean.
+- **D.** Use Bayes’ rule to assign points to clusters and follow the most probable cluster.
+
+**Answer:** B. Project onto different unit directions and choose the one with the largest variance of the projected values.
+
+A direction along the cloud keeps more differences between the points. Project onto candidate unit directions and compare the variance of their scores on the same scale.
+
+**Misconception:** Assuming the direction of greatest spread must be one of the original axes.
+
+**Facilitation:** Have students choose a rule, then compare the two distributions of projected scores on the next slide.
+
+### L07-C14 · Core · Explain the unit-length constraint in PCA
+
+**Placement:** [After “Find the unit direction with the largest projected variance”](../18_Feature_Analysis_Part_1/index.html#/unit-length) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-unit-length)  
+**Time:** 75 seconds, including debrief.
+
+Projecting onto a unit vector gives a variance of 2. You replace the vector with one twice as long, pointing in exactly the same direction. What changes?
+
+- **A.** The variance stays at 2 because the direction stays fixed.
+- **B.** The variance rises to 4 because every score doubles.
+- **C.** The variance rises to 8, so the direction captures a different trend.
+- **D.** The variance rises to 8 because distances from the score mean double and their squares quadruple.
+
+**Answer:** D. The variance rises to 8 because distances from the score mean double and their squares quadruple.
+
+Doubling the vector doubles every score and the score mean. The squared deviations become four times as large, so variance rises to 8 while the direction stays the same.
+
+**Misconception:** Treating an increase in variance from rescaling the vector as evidence that the projection direction is better.
+
+**Facilitation:** Ask students to track what doubling the arrow length does to each score and to the squared deviations from their mean.
+
 ### L07-C08 · Core · Compare the variance retained by PCA directions
 
-**Placement:** [Before “Rotate the axis and see which direction wins”](../18_Feature_Analysis_Part_1/index.html#/pca-lab) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-pca-lab)  
+**Placement:** [After “Order the principal components by variance”](../18_Feature_Analysis_Part_1/index.html#/pca-component-order) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-pca-component-order)  
 **Time:** 115 seconds, including debrief.
 
 A centered dataset has variance 9 along feature 1, variance 1 along feature 2, and zero covariance. Project onto a unit direction. Which choice is the first principal component, and how much variance does it retain compared with the 45° direction?
@@ -1876,11 +1976,17 @@ With zero covariance, the variance along a unit direction is 9 times its squared
 
 **Misconception:** Adding the variances without accounting for projection weights or trying to minimize the variance retained.
 
-**Facilitation:** Give students the 45° direction's two squared coordinates, 1/2 and 1/2, if they need a nudge.
+**Facilitation:** Ask students to identify the first principal direction and compare its variance with the variance along a 45° direction.
+
+## 20 · Feature analysis · Part 2
+
+4 core + 1 optional. Core budget: approximately 6.75 minutes.
+
+[Core import](imports/19_Feature_Analysis_Part_2.xlsx) · [Optional import](imports/optional/19_Feature_Analysis_Part_2_optional.xlsx)
 
 ### L07-O02 · Optional · Separate overall explained variance from individual error
 
-**Placement:** [After “Turn stored scores back into an approximate observation”](../18_Feature_Analysis_Part_1/index.html#/reconstruct) · [Handout](../18_Feature_Analysis_Part_1/handout.html#chapter-reconstruct)  
+**Placement:** [After “How many components does a handwritten digit need?”](../19_Feature_Analysis_Part_2/index.html#/compression-example) · [Handout](../19_Feature_Analysis_Part_2/handout.html#chapter-compression-example)  
 **Time:** 105 seconds, including debrief.
 
 The PCA eigenvalues are 6, 3 and 1. You keep the first two components. A particular observation has a large score along the discarded third component. What can you say about variance retained overall and reconstruction for that observation?
@@ -1898,15 +2004,29 @@ The retained variance fraction is (6 + 3)/(6 + 3 + 1) = 90%. Reconstruction drop
 
 **Facilitation:** Ask students which coordinate in the principal-component system is missing from the reconstructed observation.
 
-## 20 · Feature analysis · Part 2
+### L07-C15 · Core · Interpret two t-SNE layouts
 
-2 core + 0 optional. Core budget: approximately 3.75 minutes.
+**Placement:** [After “What can we read from each map?”](../19_Feature_Analysis_Part_2/index.html#/tsne-reading) · [Handout](../19_Feature_Analysis_Part_2/handout.html#chapter-tsne-reading)  
+**Time:** 90 seconds, including debrief.
 
-[Core import](imports/19_Feature_Analysis_Part_2.xlsx) · [Optional import](imports/optional/19_Feature_Analysis_Part_2_optional.xlsx)
+Two t-SNE maps use the same observations. Several images stay near the highlighted digit in both maps, but the gap between two islands doubles. What is the strongest conclusion?
+
+- **A.** The two islands are twice as far apart in the original pixel space.
+- **B.** The repeated neighbors are worth checking in pixel space. The larger gap alone does not establish a larger original distance.
+- **C.** The second map explains twice as much variance as the first.
+- **D.** The area of each island measures how much the original images vary.
+
+**Answer:** B. The repeated neighbors are worth checking in pixel space. The larger gap alone does not establish a larger original distance.
+
+t-SNE emphasizes local similarities. Between-island spacing can change when settings change, so check actual neighbors or distances in the original representation.
+
+**Misconception:** Treating distances and sizes on a t-SNE layout as direct measurements in the original space.
+
+**Facilitation:** Ask students to justify their choice with one piece of evidence from the preceding example.
 
 ### L07-C09 · Core · Predict a nearest-neighbor change after rescaling
 
-**Placement:** [After “Choose which geometry the model will see”](../19_Feature_Analysis_Part_2/index.html#/scaling) · [Handout](../19_Feature_Analysis_Part_2/handout.html#chapter-scaling)  
+**Placement:** [After “Three ways to change the feature space”](../19_Feature_Analysis_Part_2/index.html#/scaling) · [Handout](../19_Feature_Analysis_Part_2/handout.html#chapter-scaling)  
 **Time:** 105 seconds, including debrief.
 
 From the query point (0, 0), compare A = (9, 1) and B = (2, 4) using Euclidean distance. Now divide feature 1 by 10 for every point and leave feature 2 unchanged. Which point is nearer before and after the change?
@@ -1923,6 +2043,26 @@ Before scaling, the squared distances to A and B are 82 and 20. After scaling, t
 **Misconception:** Assuming that changing a feature's scale preserves the ordering of distances.
 
 **Facilitation:** Use squared distances to rank the points. Ask which feature now accounts for most of B's distance.
+
+### L07-C16 · Core · Separate rotation from scaling
+
+**Placement:** [After “Watch whitening change the same cloud”](../19_Feature_Analysis_Part_2/index.html#/whitening-walkthrough) · [Handout](../19_Feature_Analysis_Part_2/handout.html#chapter-whitening-walkthrough)  
+**Time:** 90 seconds, including debrief.
+
+Two standardized features still have positive covariance. Their PCA eigenvalues are 1.8 and 0.2. After centering and rotating to the two principal axes, what does the final whitening step still change?
+
+- **A.** Nothing. Rotation has already made both component variances equal to 1.
+- **B.** It makes the two components covary again while equalizing their mean.
+- **C.** It divides each score by its component standard deviation, so both variances become 1 and zero covariance is preserved.
+- **D.** It subtracts a positive covariance from each observation; the component variances stay 1.8 and 0.2.
+
+**Answer:** C. It divides each score by its component standard deviation, so both variances become 1 and zero covariance is preserved.
+
+Rotation gives zero covariance and leaves the component variances at their eigenvalues. Dividing by each component standard deviation turns each variance into one.
+
+**Misconception:** Confusing rotation to uncorrelated principal scores with scaling them to unit variance.
+
+**Facilitation:** Ask students to justify their choice with one piece of evidence from the preceding example.
 
 ### L07-C10 · Core · Design a check for an unsupervised result
 

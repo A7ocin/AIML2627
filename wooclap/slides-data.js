@@ -1575,11 +1575,100 @@ window.AIML_WOOCLAP = {
       "eventCode": "IZOXLUG",
       "questions": [
         {
+          "id": "L07-C12",
+          "core": true,
+          "type": "MCQ",
+          "slide": "feature-space-6d",
+          "when": "after",
+          "purpose": "Which features keep the information?",
+          "stem": "Each machine run is stored as four features: peak temperature, idle temperature, the difference (peak minus idle), and the average of peak and idle. Run A has a peak of 80 and an idle temperature of 50. Run B has a peak of 76 and an idle temperature of 46. Which statement is correct?",
+          "seconds": 105,
+          "choices": [
+            "Only the peak and idle temperatures count as entries in the original vector. Both runs have the same difference.",
+            "Each original vector has four entries. The two runs have different differences between peak and idle.",
+            "Each original vector has four entries. Both runs have the same difference. With the difference and average together, you can recover the peak and idle temperatures.",
+            "Each original vector has four entries. The difference and average tell the runs apart. To recover both temperatures, you still need one of the original readings."
+          ],
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b167ba54a78d3e682bb5203"
+        },
+        {
+          "id": "L07-C17",
+          "core": true,
+          "type": "MCQ",
+          "slide": "space-basis",
+          "when": "after",
+          "purpose": "Recognize bases of the 2D plane",
+          "stem": "Which drawings show a basis for the 2D plane? Choose one combination.",
+          "seconds": 75,
+          "choices": [
+            "Drawing C only.",
+            "Drawings A and C.",
+            "Drawings A, C and D.",
+            "Drawings A, C and E."
+          ],
+          "illustration": {
+            "src": "../_shared/clustering/images/basis-quiz.png",
+            "alt": "Five drawings. A has two upward-left arrows at distinct angles. B has one arrow. C has one upward and one rightward arrow. D has two opposite arrows on the same line. E has three arrows pointing in distinct directions."
+          },
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b17c8474de45b78ce1b683c"
+        },
+        {
+          "id": "L07-C13",
+          "core": true,
+          "type": "MCQ",
+          "slide": "eigen-recap",
+          "when": "after",
+          "purpose": "Recognize an eigenvector by its direction",
+          "stem": "A matrix A sends the arrow (1, 0) to (2, 1). Is (1, 0) an eigenvector of A?",
+          "seconds": 60,
+          "choices": [
+            "Yes. Its first coordinate doubled, so the eigenvalue is 2.",
+            "Yes. Its output is nonzero.",
+            "No. The output is not parallel to the input arrow.",
+            "No. An eigenvector would have to remain exactly (1, 0)."
+          ],
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b167ba7bff3e70f945d6620"
+        },
+        {
+          "id": "L07-C11",
+          "core": true,
+          "type": "MCQ",
+          "slide": "rotated-lab",
+          "when": "after",
+          "purpose": "Find the main direction of a diagonal cloud",
+          "stem": "The parcel measurements form a diagonal cloud. How could we find the single direction that best captures its spread?",
+          "seconds": 75,
+          "choices": [
+            "Compute the variance of each original feature and use whichever feature axis has the larger variance.",
+            "Project onto different unit directions and choose the one with the largest variance of the projected values.",
+            "Divide each feature by its mean and use the direction from the origin to the new mean.",
+            "Use Bayes’ rule to assign points to clusters and follow the most probable cluster."
+          ],
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b16736fbff3e70f945516ac"
+        },
+        {
+          "id": "L07-C14",
+          "core": true,
+          "type": "MCQ",
+          "slide": "unit-length",
+          "when": "after",
+          "purpose": "Explain the unit-length constraint in PCA",
+          "stem": "Projecting onto a unit vector gives a variance of 2. You replace the vector with one twice as long, pointing in exactly the same direction. What changes?",
+          "seconds": 75,
+          "choices": [
+            "The variance stays at 2 because the direction stays fixed.",
+            "The variance rises to 4 because every score doubles.",
+            "The variance rises to 8, so the direction captures a different trend.",
+            "The variance rises to 8 because distances from the score mean double and their squares quadruple."
+          ],
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b167ba82a59029604cad8b0"
+        },
+        {
           "id": "L07-C08",
           "core": true,
           "type": "MCQ",
-          "slide": "pca-lab",
-          "when": "before",
+          "slide": "pca-component-order",
+          "when": "after",
           "purpose": "Compare the variance retained by PCA directions",
           "stem": "A centered dataset has variance 9 along feature 1, variance 1 along feature 2, and zero covariance. Project onto a unit direction. Which choice is the first principal component, and how much variance does it retain compared with the 45° direction?",
           "seconds": 115,
@@ -1590,23 +1679,6 @@ window.AIML_WOOCLAP = {
             "Feature 1: it retains 9, but the diagonal also retains 9 because covariance is zero."
           ],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b80"
-        },
-        {
-          "id": "L07-O02",
-          "core": false,
-          "type": "MCQ",
-          "slide": "reconstruct",
-          "when": "after",
-          "purpose": "Separate overall explained variance from individual error",
-          "stem": "The PCA eigenvalues are 6, 3 and 1. You keep the first two components. A particular observation has a large score along the discarded third component. What can you say about variance retained overall and reconstruction for that observation?",
-          "seconds": 105,
-          "choices": [
-            "You retain 2/3 of the variance, so its reconstruction must lose 1/3 of its squared length.",
-            "You retain 90% of the variance, so its reconstruction must be accurate.",
-            "You retain 90% of the variance, and its large third score is preserved in reconstruction.",
-            "You retain 90% of the variance overall, but the observation can still have a large reconstruction error."
-          ],
-          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa11c"
         }
       ]
     },
@@ -1614,6 +1686,23 @@ window.AIML_WOOCLAP = {
       "pack": "19_Feature_Analysis_Part_2",
       "eventCode": "IZOXLUG",
       "questions": [
+        {
+          "id": "L07-C15",
+          "core": true,
+          "type": "MCQ",
+          "slide": "tsne-reading",
+          "when": "after",
+          "purpose": "Interpret two t-SNE layouts",
+          "stem": "Two t-SNE maps use the same observations. Several images stay near the highlighted digit in both maps, but the gap between two islands doubles. What is the strongest conclusion?",
+          "seconds": 90,
+          "choices": [
+            "The two islands are twice as far apart in the original pixel space.",
+            "The repeated neighbors are worth checking in pixel space. The larger gap alone does not establish a larger original distance.",
+            "The second map explains twice as much variance as the first.",
+            "The area of each island measures how much the original images vary."
+          ],
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b16e600fcee596e06abeb1f"
+        },
         {
           "id": "L07-C09",
           "core": true,
@@ -1632,6 +1721,23 @@ window.AIML_WOOCLAP = {
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b85"
         },
         {
+          "id": "L07-C16",
+          "core": true,
+          "type": "MCQ",
+          "slide": "whitening-walkthrough",
+          "when": "after",
+          "purpose": "Separate rotation from scaling",
+          "stem": "Two standardized features still have positive covariance. Their PCA eigenvalues are 1.8 and 0.2. After centering and rotating to the two principal axes, what does the final whitening step still change?",
+          "seconds": 90,
+          "choices": [
+            "Nothing. Rotation has already made both component variances equal to 1.",
+            "It makes the two components covary again while equalizing their mean.",
+            "It divides each score by its component standard deviation, so both variances become 1 and zero covariance is preserved.",
+            "It subtracts a positive covariance from each observation; the component variances stay 1.8 and 0.2."
+          ],
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b16e6243a3770db03a714b2"
+        },
+        {
           "id": "L07-C10",
           "core": true,
           "type": "OpenQuestion",
@@ -1642,6 +1748,23 @@ window.AIML_WOOCLAP = {
           "seconds": 120,
           "choices": [],
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b8a"
+        },
+        {
+          "id": "L07-O02",
+          "core": false,
+          "type": "MCQ",
+          "slide": "compression-example",
+          "when": "after",
+          "purpose": "Separate overall explained variance from individual error",
+          "stem": "The PCA eigenvalues are 6, 3 and 1. You keep the first two components. A particular observation has a large score along the discarded third component. What can you say about variance retained overall and reconstruction for that observation?",
+          "seconds": 105,
+          "choices": [
+            "You retain 2/3 of the variance, so its reconstruction must lose 1/3 of its squared length.",
+            "You retain 90% of the variance, so its reconstruction must be accurate.",
+            "You retain 90% of the variance, and its large third score is preserved in reconstruction.",
+            "You retain 90% of the variance overall, but the observation can still have a large reconstruction error."
+          ],
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa11c"
         }
       ]
     }

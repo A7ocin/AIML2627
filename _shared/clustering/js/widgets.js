@@ -160,7 +160,38 @@ class Widget{
   d.forEach((t,i)=>{if(t.mode?.includes('markers'))t.marker={...t.marker,size:t.name==='centroids'?17:8,opacity:.85,color:Array.isArray(t.marker?.color)?t.marker.color.map(c=>({'#1f77b4':C[0],'#ff7f0e':C[1],'#2ca02c':C[2]}[c]||c)):C[i%3]};if(t.mode?.includes('lines'))t.line={...t.line,color:C[i%3],width:3};if(t.mode?.includes('text'))t.textfont={size:17,color:'#e8ecf4'};});
   if(this.name==='hc_dendogram'){l=this.treeLayout();d[6].textposition='bottom center';side=metric('Observations','6')+box('Read the height','<p>A branch’s height is the supplied between-cluster distance at that merge.</p>')+box('Linkage used',small('All five merge heights and six leaf labels are retained. The tree corresponds to average linkage.'));}
   else if(this.name==='elbow'){delete l.yaxis.scaleanchor;l.xaxis.title.text='Number of clusters K';l.yaxis.title.text='Distortion';d[0].name='Source highlight';d[0].marker={color:C[2],size:16};side=metric('Candidate counts','1–10')+box('Inspect the curve','<p>Hover over a value to read the supplied distortion.</p>')+box('Interpretation',small('The bend is a heuristic. Original fit settings are not supplied; the later comparison lab uses explicitly documented new fits.'));}
-  else if(this.kind==='source'){const n=d.reduce((s,t)=>s+(t.x?.length||0),0);side=metric('Observations',n)+box('Explore the data','<p>Hover for coordinates. Use Pan or drag a rectangle to zoom.</p>')+box('Representation',small(this.name==='two_gaussian_blobs'?'Source colors identify the two generating groups for illustration. Equal axis units reveal the difference in feature scales.':'Original observations, displayed with equal axis units. Reset view restores the complete dataset.'));}
+  else if(this.el.closest('#aligned-lab, #rotated-lab')){
+    l.xaxis.title.text='X₁ · Length deviation (cm)';
+    l.yaxis.title.text='X₂ · Width deviation (cm)';
+    Object.assign(l.xaxis,{range:[-9,11],autorange:false,constrain:'domain'});
+    Object.assign(l.yaxis,{range:[-6,6],autorange:false,constrain:'domain'});
+    const covariance = Models.pca[this.name].covariance;
+    const lengthVariance = metric('X₁ sample variance', `${fmt(covariance[0][0], 2)} cm²`);
+    const widthVariance = metric('X₂ sample variance', `${fmt(covariance[1][1], 2)} cm²`);
+    side = `<div class="rg-metrics">${lengthVariance}${widthVariance}</div>`
+      + metric('Observations', d[0].x.length)
+      + box('Read the axes', small('Each coordinate is a deviation from a typical parcel dimension. Both parcel plots use the same axis ranges so you can compare their shapes directly.'));
+  }
+  else if (this.kind === 'source' && this.name === 'two_gaussian_blobs') {
+    l.xaxis.title.text = 'X₁';
+    l.yaxis.title.text = 'X₂';
+    delete l.yaxis.scaleanchor;
+    Object.assign(l.xaxis, {range: [-19, 20], dtick: 5});
+    Object.assign(l.yaxis, {range: [-3.6, 3.6], dtick: 1});
+    l.showlegend = false;
+    d.forEach(trace => {
+      trace.marker = {...trace.marker, color: '#b8c5d5', size: 7, opacity: .48};
+      trace.hovertemplate = 'X₁ %{x:.2f}<br>X₂ %{y:.2f}<extra></extra>';
+    });
+    const ranges = ['x', 'y'].map(axis => {
+      const values = d.flatMap(trace => trace[axis]);
+      return Math.max(...values) - Math.min(...values);
+    });
+    side = `<div class="rg-metrics">${metric('X₁ range', fmt(ranges[0], 2))}${metric('X₂ range', fmt(ranges[1], 2))}</div>`
+      + box('Why it matters for K-NN', small('A large difference along X₁ counts more in Euclidean distance. Rescaling can change which point is closest.'))
+      + metric('Original observations', d.reduce((count, trace) => count + trace.x.length, 0));
+  }
+  else if(this.kind==='source'){const n=d.reduce((s,t)=>s+(t.x?.length||0),0);side=metric('Observations',n)+box('Explore the data','<p>Hover for coordinates. Use Pan or drag a rectangle to zoom.</p>')+box('Representation',small('Original observations, displayed with equal axis units. Reset view restores the complete dataset.'));}
  }
  if(this.kind==='kmeans'){this.trace=Models.kmeans[`${this.num('k')}-${this.num('seed')}`];const s=this.trace[this.cursor];this.result=s;d=[scatter(Models.points,s.labels),centers(s.centers)];side=metric('Distortion J',fmt(s.inertia,2))+box('Current operation',`<p>${s.phase}</p>`)+box('Progress',`<p>Iteration ${s.iteration} · state ${this.cursor+1}/${this.trace.length}</p>`)+box('Stopping',small(this.atEnd()?'Assignments are stable after a mean update. This is a local endpoint.':'Assignment and mean updates appear separately. Colors refer to cluster indices.'));}
  if(this.kind==='cluster-count'){
@@ -200,7 +231,7 @@ class Widget{
       small('Point color shows its most probable component.'));
  }
  if(this.kind==='hierarchy'){const h=Models.hierarchy[this.value('linkage')],m=this.num('merges'),labels=E.partition(h.merges,6,m);this.result={labels,clusters:6-m};l=this.treeLayout();l.xaxis.range=[-.32,1.49];l.yaxis.range=[-.39,1.49];l.shapes=hierarchyOutlines(Models.hierarchyPoints,labels);d=[{...scatter(Models.hierarchyPoints,labels),mode:'markers+text',text:Models.hierarchyPoints.map((_,i)=>'P'+i),textposition:'top center',textfont:{size:17},showlegend:false}];const xpos={};h.leafOrder.forEach((v,i)=>xpos[v]=5+10*i);const heights={};for(let j=0;j<6;j++)heights[j]=0;h.merges.forEach(([a,b,height],i)=>{d.push({type:'scatter',mode:'lines',x:[xpos[a],xpos[a],xpos[b],xpos[b]],y:[heights[a],height,height,heights[b]],xaxis:'x2',yaxis:'y2',showlegend:false,line:{color:i<m?C[2]:'#65718a',width:i<m?4:2},hovertemplate:'Merge height: %{y:.4f}<extra></extra>'});xpos[6+i]=(xpos[a]+xpos[b])/2;heights[6+i]=height;});d.push({type:'scatter',mode:'text',x:h.leafOrder.map(v=>xpos[v]),y:h.leafOrder.map(()=>-.10),text:h.leafOrder.map(v=>'P'+v),textfont:{size:17,color:'#e8ecf4'},xaxis:'x2',yaxis:'y2',showlegend:false,hoverinfo:'skip'});l.yaxis2.range=[-.16,Math.max(...h.merges.map(r=>r[2]))*1.15];const below=m?h.merges[m-1][2]:0,above=m<5?h.merges[m][2]:below*1.15;if(above>below+1e-10){const cut=(below+above)/2;l.shapes.push({type:'line',xref:'x2',yref:'y2',x0:0,x1:60,y0:cut,y1:cut,line:{color:C[1],width:2,dash:'dash'}});}side=metric('Clusters remaining',6-m)+metric('Last merge height',m?fmt(h.merges[m-1][2],4):'No merges')+box('Read both views',small('Colored outlines show the current clusters on the left. Bright branches on the right show completed merges. The dashed cut appears between distinct merge heights.'));}
- if(this.kind==='pca'){const p=Models.pca[this.value('data')==='Rotated'?'gaussian_points_rot30':'gaussian_points'],angle=this.exact??this.num('angle')*Math.PI/180,r=E.projection(p.points,angle);this.result=r;if(this.exact!==null&&this.exact!==undefined)this.el.querySelector('[data-output="angle"]').textContent=fmt(angle*180/Math.PI,2);d=[scatter(p.points,null,'Original points')];if(this.lines){const x=[],y=[];p.points.forEach((p,i)=>{x.push(p[0],r.projected[i][0],null);y.push(p[1],r.projected[i][1],null);});d.unshift({type:'scatter',mode:'lines',x,y,showlegend:false,hoverinfo:'skip',line:{color:'rgba(186,140,255,.23)',width:1}});d.push({...scatter(r.projected,null,'Projections'),marker:{color:C[1],size:5,opacity:.65}});}const len=Math.max(...r.scores.map(Math.abs))*1.05;d.push({type:'scatter',mode:'lines',name:'Projection axis',x:[r.mean[0]-len*r.u[0],r.mean[0]+len*r.u[0]],y:[r.mean[1]-len*r.u[1],r.mean[1]+len*r.u[1]],line:{color:C[2],width:3}});side=metric('Explained variance',pct(r.ratio))+metric('Projected variance',fmt(r.variance))+metric('Reconstruction SSE',fmt(r.sse,2))+box('Best possible in 1D',small(pct(p.eigenvalues[0]/p.eigenvalues.reduce((a,b)=>a+b))+' · centered sample covariance. The sign of a principal direction is arbitrary.'));}
+ if(this.kind==='pca'){const p=Models.pca[this.value('data')==='Rotated'?'gaussian_points_rot30':'gaussian_points'],angle=this.exact??this.num('angle')*Math.PI/180,r=E.projection(p.points,angle);this.result=r;if(this.exact!==null&&this.exact!==undefined)this.el.querySelector('[data-output="angle"]').textContent=fmt(angle*180/Math.PI,2);d=[scatter(p.points,null,'Original points')];if(this.lines){const x=[],y=[];p.points.forEach((p,i)=>{x.push(p[0],r.projected[i][0],null);y.push(p[1],r.projected[i][1],null);});d.unshift({type:'scatter',mode:'lines',x,y,showlegend:false,hoverinfo:'skip',line:{color:'rgba(186,140,255,.23)',width:1}});d.push({...scatter(r.projected,null,'Projections'),marker:{color:C[1],size:5,opacity:.65}});}const len=Math.max(...r.scores.map(Math.abs))*1.05;d.push({type:'scatter',mode:'lines',name:'Projection axis',x:[r.mean[0]-len*r.u[0],r.mean[0]+len*r.u[0]],y:[r.mean[1]-len*r.u[1],r.mean[1]+len*r.u[1]],line:{color:C[2],width:3}});side=metric('Projected variance',fmt(r.variance))+metric('Largest projected variance',fmt(p.eigenvalues[0]))+box('Compare directions',small('Look for the direction with the largest projected variance. Reversing the arrow keeps the same projection line.'));}
  const b=this.el.querySelector('[data-action="step"]');if(b)b.disabled=this.atEnd();this.side.innerHTML=side;this.baseLayout=clone(l);this.config={responsive:false,displayModeBar:false,scrollZoom:false,displaylogo:false,showTips:false};this.ready=this.ready.then(()=>Plotly.react(this.plot,d,l,this.config));return this.ready;
  }
  treeLayout(){const l=layout();delete l.yaxis.scaleanchor;l.showlegend=false;l.xaxis.domain=[0,.4];l.yaxis.domain=[0,1];l.xaxis.range=[-.15,1.35];l.yaxis.range=[-.2,1.35];l.xaxis.nticks=4;l.yaxis.nticks=4;l.xaxis2={...clone(l.xaxis),domain:[.59,1],anchor:'y2',range:[0,60],showticklabels:false,title:{text:'Leaves',standoff:15}};l.yaxis2={...clone(l.yaxis),anchor:'x2',range:[-.16,1.45],title:{text:'Merge distance',standoff:12},side:'right'};l.margin.r=90;return l;}

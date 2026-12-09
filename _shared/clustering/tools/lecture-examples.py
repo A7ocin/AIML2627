@@ -1,8 +1,13 @@
 """Numerical examples rendered in the deck and companion handouts."""
 
-from math import cos, dist, exp, hypot, log, pi, radians, sin, sqrt
+from math import atan2, ceil, cos, dist, exp, hypot, log, pi, radians, sin, sqrt
 from html import escape
+from functools import lru_cache
 from itertools import combinations
+from json import dumps, loads
+from pathlib import Path
+from random import Random
+from statistics import mean as sample_mean, stdev
 
 
 MIXTURE_PARAMETERS = r"\boldsymbol\pi,\boldsymbol\mu,\boldsymbol\Sigma"
@@ -12,6 +17,22 @@ DATA_LIKELIHOOD = rf"p(\boldsymbol X\mid{MIXTURE_PARAMETERS})"
 ROW_LIKELIHOOD = rf"p(x_i\mid{MIXTURE_PARAMETERS})"
 MIXTURE_LOG_LIKELIHOOD = r"\sum_{i=1}^n\ln\left(\sum_{k=1}^K\pi_k\mathcal N(x_i;\mu_k,\Sigma_k)\right)"
 WALKTHROUGHS = {
+    "pca-projected-mean": (
+        ("Average the projected scores", r"\bar x_{u_1}=\frac1n\sum_{i=1}^n u_1^\top x_i",
+         r"Every point contributes its score $u_1^\top x_i$. Add the $n$ scores and divide by $n$."),
+        ("Move the fixed direction outside the sum", r"\bar x_{u_1}=u_1^\top\left(\frac1n\sum_{i=1}^n x_i\right)",
+         r"The same $u_1$ is used for every point. The dot product distributes over addition, so we can average the vectors first."),
+        ("Recognize the original sample mean", r"\bar x_{u_1}=u_1^\top\bar x",
+         r"The vector in parentheses is $\bar x$, the mean of the original points. Its projection equals the mean of the scores."),
+    ),
+    "pca-eigen-derivation": (
+        ("Set the gradient to zero", r"2Su_1+2\lambda u_1=0",
+         r"Because $S$ is symmetric, the derivative of $u_1^\top S u_1$ is $2Su_1$. The derivative of the multiplier term in $u_1$ is $2\lambda u_1$."),
+        ("Isolate the product with the covariance matrix", r"Su_1=-\lambda u_1",
+         r"Divide by 2 and move $\lambda u_1$ to the right. Multiplying $u_1$ by $S$ scales the vector by $-\lambda$."),
+        ("Read the eigenvector equation", r"Su_1=\lambda^{\prime}u_1",
+         r"Call the scale factor $\lambda^{\prime}=-\lambda$. In other words, $u_1$ must be an eigenvector of $S$. Its eigenvalue is $\lambda^{\prime}$."),
+    ),
     "gmm-log-likelihood": (
         ("Start with the whole dataset",
          MIXTURE_ESTIMATE + DATA_LIKELIHOOD,
@@ -333,52 +354,105 @@ def tree(height):
     <text x="690" y="{y(height)+6}">{height}</text></svg>'''
 
 
-def projection_plot(angle):
-    u, v = cos(radians(angle)), sin(radians(angle))
-    score = 3 * u + v
-    px, py = 340 + 49 * score * u, 150 - 49 * score * v
-    arrow_length = min(185, 121 / max(abs(v), .01))
-    tx, ty = 340 + arrow_length * u, 150 - arrow_length * v
-    arrow = (f'{tx},{ty} {tx-15*u-6*v},{ty+15*v-6*u} '
-             f'{tx-15*u+6*v},{ty+15*v+6*u}')
-    return f'''<svg class="example-plot" viewBox="0 0 720 300" aria-hidden="true">
-    <path class="plot-axis" d="M55 150H665 M340 25V275"/>
-    <line class="curve-2" x1="{340-119*u}" y1="{150+119*v}" x2="{tx}" y2="{ty}"/>
-    <polygon class="dot-2" points="{arrow}"/>
-    <line class="guide" x1="487" y1="101" x2="{px}" y2="{py}"/>
-    <circle class="dot-0" cx="487" cy="101" r="8"/><text x="531" y="88">(3, 1)</text>
-    <circle class="dot-1" cx="{px}" cy="{py}" r="8"/>
-    <text x="650" y="176">X₁</text><text x="367" y="40">X₂</text></svg>'''
+def unit_projection_plot(theta=None):
+    """Project the fixed point (3, 4) onto a one-unit arrow."""
+    phi = atan2(4, 3)
+    heading = 0 if theta is None else phi - radians(theta)
+    u, v = cos(heading), sin(heading)
+    score = 0 if theta == 90 else round(3*u + 4*v, 10)
+    px, py = score*u, score*v
+    scale = 28
+    origin = (285, 159)
+
+    def xy(x, y):
+        return origin[0] + scale*x, origin[1] - scale*y
+
+    def trace(points, style):
+        coords = " ".join(f"{x:.2f},{y:.2f}" for x, y in (xy(*point) for point in points))
+        return f'<polyline class="{style}" points="{coords}"/>'
+
+    def text(message, x, y, style="", anchor="start"):
+        return f'<text class="concept-hint {style}" x="{x:g}" y="{y:g}" text-anchor="{anchor}">{message}</text>'
+
+    axis = trace([(-5.4,0),(5.4,0)], "concept-axis") + trace([(0,-5.15),(0,5.15)], "concept-axis")
+    direction = trace([(-5.35*u,-5.35*v),(5.35*u,5.35*v)], "projection-direction")
+    segment = trace([(0,0),(px,py)], "projection-distance")
+    length = hypot(3-px, 4-py)
+    drop = trace([(3,4),(px,py)], "concept-dash") if length > .01 else ""
+    if length > .5:
+        sign = -1 if score > 0 else 1
+        dx, dy = .34*sign*u, .34*sign*v
+        nx, ny = .34*(3-px)/length, .34*(4-py)/length
+        drop += trace([(px+dx,py+dy),(px+dx+nx,py+dy+ny),(px+nx,py+ny)], "projection-right-angle")
+
+    arc = ""
+    if phi - heading > .05:
+        angles = [heading + i*(phi-heading)/16 for i in range(17)]
+        arc = trace([(1.45*cos(a),1.45*sin(a)) for a in angles], "projection-angle")
+        mx, my = xy(1.86*cos(angles[8]), 1.86*sin(angles[8]))
+        arc += text("θ", mx, my+4, "projection-angle-text", "middle")
+
+    point = xy(3,4)
+    foot = xy(px,py)
+    label_x = text("x = (3, 4)", point[0]+13, point[1]-5, "projection-point-text")
+    graphic = (axis + direction + arc + pca_vector(origin, point, 0) + segment + drop
+               + pca_vector(origin, xy(u,v), 2) + concept_point(*point, 0, 8)
+               + label_x + f'<circle class="projection-foot" cx="{foot[0]:g}" cy="{foot[1]:g}" r="6"/>')
+    if theta is None:
+        graphic += (
+            '<path class="projection-unit-leader" d="M276 195L306 165"/>'
+            + text("u = (1, 0)", 270, 200, "projection-unit-text", "end")
+            + text("3 units", *xy(2,-.92), "projection-foot-text", "middle")
+            + text("Projection (3, 0)", foot[0]+13, foot[1]-9, "projection-foot-text")
+        )
+        description = (
+            "The green unit vector u = (1, 0) points right. The dashed line from x = (3, 4) "
+            "meets the horizontal line at the orange projection point (3, 0), three units from the origin."
+        )
+        height = 306
+    else:
+        center, width, y = 285, 37, 338
+        graphic += (text("Signed coordinate along u", center, 319, "", "middle")
+                    + f'<path class="concept-axis" d="M{center-5*width} {y}h{10*width}"/>'
+                    + "".join(f'<path class="concept-axis" d="M{center+k*width} {y-5}v10"/>'
+                              + text(name, center+k*width, y+24, "", "middle")
+                              for k, name in ((-5,"−5"),(0,"0"),(5,"+5")))
+                    + f'<circle class="projection-foot" cx="{center+score*width:g}" cy="{y}" r="6"/>')
+        description = f"Point (3, 4) projected at an angle of {theta} degrees to the unit vector. Its signed coordinate is {fmt(score)}."
+        height = 375
+    legend = ('<div class="projection-legend"><span><i class="concept-chip chip-0"></i>Original vector x</span>'
+              '<span><i class="concept-chip chip-2"></i>Unit arrow u</span>'
+              '<span><i class="concept-chip chip-1"></i>Projection point</span></div>')
+    return '<div class="unit-projection-diagram">' + concept_plot(description, graphic, 570, height) + legend + '</div>', score
 
 
-def standardization_plot(kind):
-    # Same density family before and after shifting and scaling its variable.
-    params = {"Gaussian": (1.5, 1.25), "Right-skewed": (2, sqrt(2)), "Two peaks": (0, sqrt(4.64))}
-    mu, sigma = params[kind]
+def unit_projection_intro(equation):
+    visual, _ = unit_projection_plot()
+    return (
+        '<div class="unit-projection-intro">'
+        '<div class="unit-projection-copy">'
+        '<h3>From the coordinates</h3>'
+        + equation(r"u^\top x=\textstyle\sum_{j=1}^m u_jx_j")
+        + '<p>In the plot, 1 × 3 + 0 × 4 = 3.</p>'
+        '<h3>From the lengths and angle</h3>'
+        + equation(r"u^\top x=\|u\|\,\|x\|\cos\theta=\|x\|\cos\theta")
+        + '<p>θ is the angle between the arrows. The last equality uses the fact that the green arrow has length 1.</p>'
+        + '</div>' + visual + '</div>'
+    )
 
-    def gaussian(x, loc, scale):
-        return exp(-.5 * ((x-loc)/scale)**2) / (sqrt(2*pi)*scale)
 
-    def density(x):
-        if kind == "Gaussian":
-            return gaussian(x, mu, sigma)
-        if kind == "Right-skewed":
-            return x*exp(-x) if x >= 0 else 0
-        return (gaussian(x, -2, .8) + gaussian(x, 2, .8))/2
-
-    def curve(left, low, high, transformed):
-        points = []
-        for i in range(121):
-            x = low + (high-low)*i/120
-            y = sigma * density(mu + sigma*x) if transformed else density(x)
-            points.append(f'{left+2.6*i:.1f},{190-270*y:.1f}')
-        return " ".join(points)
-
-    return f'''<svg class="example-plot" viewBox="0 0 720 235" aria-hidden="true">
-    <path class="plot-axis" d="M25 190H337 M380 190H692"/>
-    <polyline class="curve-0" points="{curve(25, -5, 10, False)}"/>
-    <polyline class="curve-2" points="{curve(380, -5, 6, True)}"/>
-    <text x="181" y="221">Original feature</text><text x="536" y="221">Standardized feature</text></svg>'''
+def unit_projection_example():
+    views = []
+    for theta in range(0, 181, 15):
+        visual, score = unit_projection_plot(theta)
+        if score > 0:
+            title, detail = "Positive projection", "The orange point lies in the direction the green arrow points."
+        elif score < 0:
+            title, detail = "Negative projection", "The orange point lies on the other side of the origin from the green arrow."
+        else:
+            title, detail = "Zero projection", "The blue and green arrows are perpendicular. The orange point is at the origin."
+        views.append((f"{theta}°", title, f"{detail} Score {fmt(score)}.", visual))
+    return "Angle between x and u", views
 
 
 def states(label, values, fn):
@@ -524,18 +598,18 @@ def cut(height, partitions):
             partitions[merged], tree(height))
 
 
-PROOF = [
+WALKTHROUGHS["variance-proof"] = (
     ("Start from the sample variance", r"s_{u_1}=\frac1{n-1}\sum_{i=1}^n(u_1^\top x_i-u_1^\top\bar x)^2",
-     "Each scalar score is compared with the mean score."),
+     r"Subtract the mean score $u_1^\top\bar x$ from each score $u_1^\top x_i$. Square the differences, sum them, and divide by $n-1$."),
     ("Write the square as a product", r"s_{u_1}=\frac1{n-1}\sum_{i=1}^n(u_1^\top x_i-u_1^\top\bar x)(u_1^\top x_i-u_1^\top\bar x)",
      "The two factors are the same scalar. One copy can be transposed without changing its value."),
     ("Group the centered vectors", r"s_{u_1}=\frac1{n-1}\sum_{i=1}^n u_1^\top(x_i-\bar x)(x_i-\bar x)^\top u_1",
-     "The centered vector and its transpose form an outer product."),
+     r"Write the first factor as $u_1^\top(x_i-\bar x)$ and the second as $(x_i-\bar x)^\top u_1$. The two centered vectors in the middle form an outer product."),
     ("Factor out the direction", r"s_{u_1}=u_1^\top\left(\frac1{n-1}\sum_{i=1}^n(x_i-\bar x)(x_i-\bar x)^\top\right)u_1",
-     "The direction is constant across observations, so it moves outside the sum."),
+     r"Only $x_i$ changes from term to term. Keep $u_1^\top$ on the left and $u_1$ on the right, with the sum of matrices between them."),
     ("Recognize the covariance matrix", r"s_{u_1}=u_1^\top S u_1",
-     "The expression in parentheses is the sample covariance matrix S."),
-]
+     r"The matrix in parentheses is $S$, the sample covariance of the original features. The two products with $u_1$ give one variance for this direction."),
+)
 
 
 
@@ -555,6 +629,473 @@ def concept_card(title, description, visual=""):
 
 def concept_grid(*cards):
     return f'<div class="concept-grid concept-columns-{len(cards)}">{"".join(cards)}</div>'
+
+
+def pca_vector(start, end, color):
+    x, y = end
+    dx, dy = x-start[0], y-start[1]
+    length = hypot(dx, dy)
+    u, v = dx/length, dy/length
+    head = (f"{x:g},{y:g} {x-9*u-5*v:g},{y-9*v+5*u:g} {x-9*u+5*v:g},{y-9*v-5*u:g}")
+    return (f'<path class="concept-line concept-stroke-{color}" d="M{start[0]:g} {start[1]:g}L{x:g} {y:g}"/>'
+            f'<polygon class="concept-p{color}" points="{head}"/>')
+
+
+def pca_feature_space(dimensions):
+    features = (
+        ("Stem length", "Stem", 15, 60, 30, "cm"),
+        ("Petal length", "Length", 2, 9, 5, "cm"),
+        ("Petal width", "Width", 1, 5, 3, "cm"),
+        ("Red", "R", 0, 255, 200, ""),
+        ("Green", "G", 0, 255, 100, ""),
+        ("Blue", "B", 0, 255, 150, ""),
+    )
+    controls = []
+    for i, (name, axis, low, high, value, unit) in enumerate(features):
+        used = i < dimensions
+        input_name = f"{name} in centimeters" if unit else f"{name} channel"
+        status = "Recorded coordinate" if used else "Flower preview only"
+        controls.append(
+            f'<label class="feature-control"{" data-recorded" if used else ""}>'
+            f'<span title="{status}">{name}</span><output>{value} {unit}</output>'
+            f'<input type="range" min="{low}" max="{high}" value="{value}" data-feature-coordinate '
+            f'data-axis="{axis}" data-name="{name}" data-unit="{unit}" aria-label="{input_name} ({status.lower()})"></label>'
+        )
+    rotation = ('<label class="feature-rotation"><span>View angle</span>'
+                '<input type="range" min="20" max="65" value="36" data-feature-angle '
+                'aria-label="View angle in degrees"><output>36°</output></label>') if dimensions == 3 else ""
+    return (f'<div class="lesson-example feature-space-demo" data-feature-space="{dimensions}" data-no-slide-wheel>'
+            '<div class="feature-botanical"><span class="feature-panel-label">Flower preview</span>'
+            f'<svg class="feature-flower" id="feature-flower-{dimensions}" viewBox="0 0 300 310" role="img" '
+            'aria-label="Flower preview"></svg>'
+            '<div class="feature-swatch"><span aria-hidden="true"></span><output></output></div></div>'
+            '<div class="feature-plot-panel"><span class="feature-panel-label">Recorded feature space</span>'
+            '<svg class="feature-plot" viewBox="0 0 500 300" role="img" aria-label="Recorded flower coordinates"></svg>'
+            f'{rotation}<output class="feature-readout" aria-live="polite"></output></div>'
+            '<div class="feature-controls"><div class="feature-controls-head"><h3>Your flower</h3>'
+            '<button type="button" data-feature-reset>Reset</button></div>'
+            '<p class="feature-recorded-key">Teal labels mark the recorded coordinates.</p>'
+            f'<div class="feature-control-groups"><fieldset><legend>Size (cm)</legend>{"".join(controls[:3])}</fieldset>'
+            f'<fieldset><legend>Color (RGB)</legend>{"".join(controls[3:])}</fieldset></div></div></div>')
+
+
+def pca_spread_recap():
+    mean = concept_plot("Dots along one feature axis, with their mean at the center.",
+        '<path class="concept-axis" d="M34 95H326"/>'
+        + "".join(concept_point(x, 95, 0) for x in (74, 129, 158, 204, 266))
+        + '<path class="concept-line concept-stroke-2" d="M166.2 71V119"/>'
+        '<text class="concept-hint" x="166" y="56" text-anchor="middle">Sample mean</text>'
+        '<text class="concept-hint" x="180" y="143" text-anchor="middle">Feature value</text>', 360, 163)
+    variance = concept_plot("Two sets with the same mean. The upper set is more spread out than the lower set.",
+        '<path class="concept-axis" d="M42 67H318 M42 118H318"/>'
+        '<path class="concept-dash" d="M180 31V140"/>'
+        '<text class="concept-hint" x="180" y="21" text-anchor="middle">Same mean</text>'
+        + "".join(concept_point(x, 67, 0) for x in (55, 116, 244, 305))
+        + "".join(concept_point(x, 118, 1) for x in (142, 167, 193, 218)), 360, 163)
+    covariance = concept_plot("As the first feature grows, the second tends to grow as well. The upward cloud illustrates positive covariance.",
+        '<path class="concept-axis" d="M42 23V129H320"/>'
+        + "".join(concept_point(x, y, 2) for x, y in ((75,106),(95,93),(112,104),(133,80),(149,86),(173,76),(192,59),(212,69),(235,43),(256,49),(279,34)))
+        + '<text class="concept-hint" x="270" y="150">Feature 1</text>'
+        '<text class="concept-hint" x="49" y="25">Feature 2</text>', 360, 163)
+    return concept_grid(
+        concept_card("Mean", "Average the values to find the center.", mean),
+        concept_card("Variance", "The top row has the larger spread about the same mean.", variance),
+        concept_card("Covariance", "Here larger values of one feature tend to go with larger values of the other.", covariance),
+    )
+
+
+def pca_basis_visual():
+    origin = (104, 122)
+    common = '<path class="concept-axis" d="M48 122H312 M104 25V144"/>'
+    ordinary = concept_plot("A point reached by adding horizontal and vertical steps.", common
+        + pca_vector(origin, (213,122), 0) + pca_vector(origin, (104,44), 1)
+        + '<path class="concept-dash" d="M104 44H213V122"/>' + concept_point(213,44,2,6)
+        + '<text class="concept-hint" x="225" y="44">Reach this point</text>', 360, 160)
+    slanted = concept_plot("A non-orthogonal basis with two independent directions.", common
+        + pca_vector(origin, (223,122), 0) + pca_vector(origin, (161,58), 1)
+        + '<path class="concept-dash" d="M161 58H280L223 122"/>' + concept_point(280,58,2,6), 360, 160)
+    orthogonal = concept_plot("A rotated basis with perpendicular unit directions.", common
+        + pca_vector(origin, (170,56), 0) + pca_vector(origin, (38,56), 1)
+        + '<path class="concept-axis" d="M93 111l11 -11 11 11"/>'
+        '<text class="concept-hint" x="114" y="97">90°</text>', 360, 160)
+    return concept_grid(
+        concept_card("Basis", "Add moves along two independent directions to reach any point in the plane.", ordinary),
+        concept_card("A slanted basis", "These directions still span the plane. Their angle is less than 90°.", slanted),
+        concept_card("Orthogonal basis", "These rotated directions meet at 90°. They can each be scaled to length 1.", orthogonal),
+    )
+
+
+def gram_schmidt_example():
+    origin = (245, 249)
+    unit = 48
+    norm = sqrt(5)
+
+    def point(x, y):
+        return origin[0] + unit*x, origin[1] - unit*y
+
+    def label(words, position, color):
+        x, y = position
+        return f'<text class="concept-hint gram-text-{color}" x="{x}" y="{y}">{words}</text>'
+
+    def corner(x, y):
+        dx, dy = 20/norm, -10/norm
+        return f'<path class="gram-corner" d="M{x+dx:g} {y+dy:g}l{dy:g} {-dx:g}l{-dx:g} {-dy:g}"/>'
+
+    grid = "".join(
+        f'<path class="concept-gridline" d="M{point(i, 0)[0]} 26V294"/>'
+        for i in (-3, -2, -1, 1, 2, 3, 4, 5)
+    ) + "".join(
+        f'<path class="concept-gridline" d="M79 {point(0, i)[1]}H505"/>'
+        for i in (1, 2, 3, 4)
+    ) + f'<path class="concept-axis" d="M79 {origin[1]}H517 M{origin[0]} 24V294"/>'
+    first, second = point(2, 1), point(3, 4)
+    q1 = pca_vector(origin, point(2/norm, 1/norm), 2) + label("First unit vector", (292, 271), "unit")
+    raw_second = pca_vector(origin, second, 0) + label("Second vector", (second[0]-75, second[1]-12), "input")
+    projection = point(4, 2)
+    px, py = projection
+    projected = ('<g class="gram-projection">' + pca_vector(origin, projection, 1) + '</g>'
+                 + label("Projection", (px+12, py+4), "projection"))
+    drop = f'<path class="concept-dash" d="M{second[0]} {second[1]}L{px} {py}"/>'
+    projection_corner = corner(*projection)
+    first_plot = concept_plot(
+        "The shorter green arrow points along the first blue vector and has length one.",
+        grid + raw_second + pca_vector(origin, first, 0) + label("First vector", (first[0]+12, first[1]+4), "input")
+        + q1, 570, 306)
+    projection_plot = concept_plot(
+        "A perpendicular drop from the second vector's tip meets the first direction at the tip of the projection.",
+        grid + raw_second + projected + drop + projection_corner + q1, 570, 306)
+    remainder_plot = concept_plot(
+        "The remainder goes from the projection's tip to the second vector's tip. Move it to the origin and resize it to get the second unit vector.",
+        grid + raw_second + projected + pca_vector(projection, second, 1)
+        + label("Remainder", (second[0]+46, second[1]+42), "remainder")
+        + pca_vector(origin, point(-1, 2), 1)
+        + label("Remainder", (point(-1, 2)[0]-84, point(-1, 2)[1]-10), "remainder")
+        + pca_vector(origin, point(-1/norm, 2/norm), 2)
+        + label("Second unit vector", (69, 207), "unit") + q1 + corner(*origin), 570, 306)
+    return ("Step", [
+        ("1. Normalize the first vector", "Keep its direction and make it one unit long",
+         "Start with the two blue vectors. Resize the first without turning it. The green arrow shows the first unit direction.",
+         first_plot),
+        ("2. Project the second vector", "Find the part that points along the first direction",
+         "Drop a perpendicular from the tip of the second vector. The purple arrow is its projection onto the first unit direction.",
+         projection_plot),
+        ("3. Subtract and normalize", "Turn the perpendicular remainder into a unit vector",
+         "The orange arrow goes from the projection to the original tip. Move it to the origin and make it one unit long. The two green arrows form the orthonormal basis.",
+         remainder_plot),
+    ])
+
+
+def pca_eigen_visual(equation):
+    ox, oy, unit = 234, 173, 46
+    axis_grid = ""
+    for i in (-3, -2, -1, 1, 2, 3):
+        x, y = ox + unit * i, oy - unit * i
+        axis_grid += (
+            f'<path class="concept-gridline" d="M{x} 20V326 M80 {y}H388"/>'
+            f'<text class="concept-hint" x="{x}" y="{oy+20}" text-anchor="middle">{str(i).replace("-", "−")}</text>'
+            f'<text class="concept-hint" x="{ox-10}" y="{y+5}" text-anchor="end">{str(i).replace("-", "−")}</text>'
+        )
+    axis_grid += (
+        f'<path class="concept-axis" d="M80 {oy}H408 M{ox} 20V326"/>'
+        f'<text class="concept-hint" x="426" y="{oy+5}">x₁</text>'
+        f'<text class="concept-hint" x="{ox+11}" y="24">x₂</text>'
+    )
+    cases = (
+        ("v", 1, 3, "The arrow triples in length along the same line."),
+        ("w", -1, 1, "The arrows coincide. Applying the matrix leaves this vector unchanged."),
+    )
+    panels = []
+    for vector, y, eigenvalue, explanation in cases:
+        before = (ox + unit, oy - unit * y)
+        after = (ox + unit * eigenvalue, oy - unit * y * eigenvalue)
+        start_label = f"Input vector {vector} ends at (1, {y})."
+        result_label = f"{start_label} After applying A, the result ends at ({eigenvalue}, {y * eigenvalue})."
+        result = (pca_vector((ox, oy), after, 2) if eigenvalue != 1 else
+                  f'<circle class="eigen-same-point" cx="{after[0]}" cy="{after[1]}" r="12"/>')
+        result_text = "After A" if eigenvalue != 1 else "Same arrow"
+        plot = concept_plot(start_label,
+            axis_grid
+            + f'<path class="eigen-direction" d="M{ox-153} {oy+153*y}L{ox+153} {oy-153*y}"/>'
+            + f'<g class="eigen-after">{result}'
+              f'<text class="concept-hint eigen-output-text" x="{after[0]+18}" y="{after[1]+6}">{result_text}</text></g>'
+            + pca_vector((ox, oy), before, 0)
+            + f'<text class="concept-hint eigen-input-text{" eigen-overlap" if eigenvalue == 1 else ""}" '
+              f'x="{before[0]+14}" y="{before[1]+6}">{vector}</text>', 470, 346)
+        panels.append(
+            f'<div class="eigen-panel" data-eigen-case="{vector}"{" hidden" if vector != "v" else ""} '
+            f'data-eigen-before-label="{start_label}" data-eigen-after-label="{result_label}">'
+            f'<div class="eigen-graph">{plot}</div>'
+            '<div class="eigen-math">'
+            '<div class="eigen-matrix"><span>Matrix A</span>'
+            '<div class="eigen-number-matrix" aria-label="First row 2, 1. Second row 1, 2.">'
+            '<span>2</span><span>1</span><span>1</span><span>2</span></div></div>'
+            '<div class="eigen-identities"><div class="eigen-vector-card"><span>Eigenvector</span>'
+            f'<strong>(1, {fmt(y)})</strong></div>'
+            '<div class="eigen-value-card"><span>Eigenvalue</span>'
+            f'<strong>{eigenvalue}</strong></div></div>'
+            '<div class="eigen-result" data-eigen-result hidden><span>Result after applying A</span>'
+            f'<strong>({eigenvalue}, {fmt(y*eigenvalue)})</strong>'
+            f'<p>{explanation}</p></div></div></div>'
+        )
+    derivation = (
+        '<div class="eigen-derivation" id="eigen-recap-derivation" hidden>'
+        '<article class="eigen-derivation-card"><h3>Write one equation per row</h3>'
+        '<p>We want one number λ that scales the whole nonzero vector (a, b).</p>'
+        + equation(r"\begin{pmatrix}2&1\\1&2\end{pmatrix}\begin{pmatrix}a\\b\end{pmatrix}=\lambda\begin{pmatrix}a\\b\end{pmatrix}")
+        + equation(r"\begin{aligned}2a+b&=\lambda a\\a+2b&=\lambda b\end{aligned}")
+        + '</article>'
+        '<article class="eigen-derivation-card"><h3>Add and subtract the rows</h3>'
+        '<span class="eigen-derivation-label">Add the equations</span>'
+        + equation(r"3(a+b)=\lambda(a+b)")
+        + '<span class="eigen-derivation-label">First equation minus second</span>'
+        + equation(r"a-b=\lambda(a-b)")
+        + '<p>At least one of a + b and a − b is nonzero. If both were nonzero, λ would have to be 3 and 1 at the same time.</p></article>'
+        '<article class="eigen-derivation-card"><h3>Read off the two directions</h3>'
+        '<p>When λ = 3, the second equation forces a = b.</p>'
+        + equation(r"v=(1,1)^\top,\quad\lambda=3")
+        + '<p>When λ = 1, the first equation forces a = −b.</p>'
+        + equation(r"w=(1,-1)^\top,\quad\lambda=1")
+        + '<p>Choose a = 1 to get the arrows in the plot.</p></article></div>'
+    )
+    return (
+        '<div class="eigen-demo" data-eigen-demo data-no-slide-wheel>'
+        '<div class="eigen-toolbar"><fieldset><legend>Eigenvector to inspect</legend>'
+        '<label><input type="radio" name="pca-eigenvector" value="v" checked><span>v = (1, 1)</span></label>'
+        '<label><input type="radio" name="pca-eigenvector" value="w"><span>w = (1, −1)</span></label></fieldset>'
+        '<div class="eigen-actions"><button type="button" data-eigen-apply aria-pressed="false">Apply A</button>'
+        '<button type="button" data-eigen-derive aria-expanded="false" aria-controls="eigen-recap-derivation">'
+        'Show the derivation</button></div></div>'
+        f'<div class="eigen-panels" aria-live="polite">{"".join(panels)}</div>{derivation}</div>'
+    )
+
+
+def pca_notation(equation):
+    entries = (
+        ("Feature space and direction", r"x_i, u_1\in\mathbb R^m", "A point and a direction each have one entry per feature."),
+        ("Mean", r"\bar x", "The center of the sample of n observations."),
+        ("Variance and covariance", r"S", "Feature variances on the diagonal, pairwise covariances off it."),
+        ("Basis", r"u_1,\ldots,u_m", "Independent directions that span the feature space."),
+        ("Orthogonal vectors and basis", "", "A basis is orthogonal when every pair is perpendicular. Unit lengths make it orthonormal."),
+        ("Eigenvectors and eigenvalues", r"u_1,\ \lambda^{\prime}", "The eigenvector gives a direction and the eigenvalue gives its scale factor."),
+    )
+    cards = (f'<article class="concept-card"><div class="concept-copy"><h3>{title}</h3>'
+             f'{equation(symbols) if symbols else ""}<p>{detail}</p></div></article>' for title, symbols, detail in entries)
+    return concept_grid(*cards)
+
+
+def pca_diagonal_cloud():
+    source = Path(__file__).resolve().parents[1] / "data" / "gaussian_points_rot30.json"
+    data = loads(source.read_text(encoding="utf-8"))["data"][0]
+    n = len(data["x"])
+    mean_x, mean_y = (sum(data[key]) / n for key in ("x", "y"))
+    points = [(x - mean_x, y - mean_y) for x, y in zip(data["x"], data["y"], strict=True)]
+    xx, yy = (sum(point[j] ** 2 for point in points) for j in (0, 1))
+    xy = sum(x * y for x, y in points)
+    return points, .5 * atan2(2 * xy, xx - yy)
+
+
+def pca_maximum_variance():
+    points, angle = pca_diagonal_cloud()
+    n = len(points)
+    directions = ((-sin(angle), cos(angle)), (cos(angle), sin(angle)))
+    scores = [[x * u + y * v for x, y in points] for u, v in directions]
+    extent = max(10, max(abs(value) for result in scores for value in result))
+    bins = 24
+    histograms = [[0] * bins for _ in directions]
+    for values, histogram in zip(scores, histograms, strict=True):
+        for value in values:
+            index = min(bins - 1, int((value + extent) / (2 * extent) * bins))
+            histogram[index] += 1
+    count_scale = max(max(histogram) for histogram in histograms)
+    center_x, center_y, plot_scale = 235, 87, 14
+
+    def position(x, y):
+        return center_x + plot_scale * x, center_y - plot_scale * y
+
+    dots = "".join(
+        f'<circle class="concept-pneutral" cx="{x:.2f}" cy="{y:.2f}" r="2" style="--delay:{i % 9 * 42}ms"/>'
+        for i, (x, y) in enumerate(position(*point) for point in points)
+    )
+    cards = []
+    for k, ((u, v), values, histogram) in enumerate(zip(directions, scores, histograms, strict=True)):
+        start_x, start_y = position(-5.65 * u, -5.65 * v)
+        end_x, end_y = position(5.65 * u, 5.65 * v)
+        direction = (f'<line class="pca-sequence-axis concept-stroke-{k}" pathLength="1" '
+                     f'x1="{start_x:.2f}" y1="{start_y:.2f}" x2="{end_x:.2f}" y2="{end_y:.2f}"/>')
+        guides, moving = [], []
+        for i, ((x, y), score) in enumerate(zip(points, values, strict=True)):
+            x0, y0 = position(x, y)
+            x1, y1 = position(score * u, score * v)
+            if i % 16 == 0:
+                guides.append(f'<path class="pca-sequence-guide concept-stroke-{k}" '
+                              f'd="M{x0:.2f} {y0:.2f}L{x1:.2f} {y1:.2f}"/>')
+            moving.append(f'<circle class="concept-p{k} pca-moving-point" cx="{x1:.2f}" cy="{y1:.2f}" r="2.2" '
+                          f'style="--dx:{x0-x1:.2f}px;--dy:{y0-y1:.2f}px;--delay:{i % 7 * 36}ms"/>')
+
+        score_origin, zero_height, bin_width = 235, 227, 330 / bins
+        bars = []
+        for i, count in enumerate(histogram):
+            height = 49 * count / count_scale
+            bars.append(f'<rect class="concept-p{k} pca-distribution-bar" x="{70+i*bin_width:.2f}" y="{zero_height-height:.2f}" '
+                        f'width="{bin_width-1.6:.2f}" height="{height:.2f}" rx="1.5" style="--delay:{i * 13}ms"/>')
+        ticks = "".join(f'<text class="concept-hint" x="{score_origin+165*tick/extent:g}" y="245" text-anchor="middle">{fmt(tick)}</text>'
+                        for tick in (-8, 0, 8))
+        variance = sum(value ** 2 for value in values) / (n - 1)
+        title = ("Across the diagonal", "Along the diagonal")[k]
+        plot = concept_plot(
+            f"{title}. The same centered observations, their projected points, and a histogram of the scores. Sample variance {variance:.2f}.",
+            '<path class="concept-gridline" d="M66 87H404 M235 10V164 M55 171H415"/>'
+            + f'<g class="pca-sequence-cloud">{dots}</g><g class="pca-sequence-direction">{direction}</g>'
+            + f'<g class="pca-sequence-projection">{"".join(guides)}{"".join(moving)}</g>'
+            + '<g class="pca-sequence-histogram"><path class="concept-axis" d="M70 227H400"/>'
+            + "".join(bars) + ticks
+            + '<text class="concept-hint" x="235" y="266" text-anchor="middle">Projected scores</text></g>',
+            470, 273,
+        )
+        cards.append(f'<article class="pca-sequence-card"><header><h3>{title}</h3>'
+                     f'<span class="pca-sequence-stat">Sample variance <strong>{variance:.2f}</strong></span>'
+                     f'</header>{plot}</article>')
+    stages = ("Draw the same observations", "Draw two projection axes",
+              "Move the points to their projections", "Count the scores to compare their spread")
+    return pca_sequence(stages, "".join(cards))
+
+
+def pca_sequence(stages, cards, class_name=""):
+    last_stage = len(stages)
+    captions = "".join(f'<span data-pca-stage-text {"hidden" if i < last_stage else ""}>{i} / {last_stage} · {caption}</span>'
+                       for i, caption in enumerate(stages, 1))
+    return (
+        f'<div class="pca-sequence {class_name}" data-pca-sequence data-stage="{last_stage}">'
+        '<div class="pca-sequence-toolbar"><div class="pca-sequence-caption" aria-live="polite">'
+        + captions
+        + '</div><div class="pca-sequence-actions"><button type="button" data-pca-play>Replay animation</button>'
+          '<button type="button" data-pca-back>Back</button><button type="button" data-pca-next disabled>Next step</button>'
+          '</div></div><div class="pca-sequence-grid">' + cards + '</div></div>'
+    )
+
+
+def pca_projected_mean_visual():
+    points = ((0, 2), (1, 5), (5, 11))
+
+    def mean(sample):
+        return tuple(sum(values) / len(sample) for values in zip(*sample))
+
+    def project(x, y):
+        coordinate = (x + y) / 2
+        return coordinate, coordinate
+
+    def position(x, y):
+        return 121 + 20 * x, 264 - 20 * y
+
+    def movement(start, end):
+        return f'--dx:{start[0]-end[0]:g}px;--dy:{start[1]-end[1]:g}px'
+
+    def guide(start, end):
+        return f'<path class="pca-mean-guide" d="M{start[0]:g} {start[1]:g}L{end[0]:g} {end[1]:g}"/>'
+
+    projected = [project(*point) for point in points]
+    original_mean = mean(points)
+    projected_mean = mean(projected)
+    mean_projection = project(*original_mean)
+    ticks = range(2, 11, 2)
+    grid = "".join(
+        f'<path class="concept-gridline" d="M{position(t,0)[0]} 28V264 M121 {position(0,t)[1]}H352"/>'
+        for t in ticks
+    )
+    grid += ('<path class="concept-axis" d="M96 264H352 M121 28V277"/>'
+             '<text class="concept-hint" x="109" y="280">0</text>'
+             '<text class="concept-hint" x="351" y="281">X₁</text>'
+             '<text class="concept-hint" x="102" y="23">X₂</text>')
+    line = (pca_vector(position(-.45, -.45), position(9.8, 9.8), 2)
+            + '<text class="concept-hint projection-unit-text" x="328" y="68">Direction u₁</text>')
+    blue_points = "".join(concept_point(*position(*point), 0, 5) for point in points)
+    individual_projections = ""
+    for i, (point, projection) in enumerate(zip(points, projected, strict=True)):
+        start, end = position(*point), position(*projection)
+        individual_projections += (
+            guide(start, end)
+            + f'<circle class="concept-p1 pca-mean-moving" cx="{end[0]:g}" cy="{end[1]:g}" r="5" '
+              f'style="{movement(start, end)};--delay:{i*110}ms"/>'
+        )
+    original_center = position(*original_mean)
+    projected_center = position(*mean_projection)
+    cards = []
+    routes = (
+        ("Project the points, then average",
+         "The blue points first move onto the diagonal. Their orange projections have a mean at (4, 4).",
+         f'<g class="pca-mean-first pca-mean-individual">{individual_projections}</g>',
+         "", projected_mean),
+        ("Average the points, then project",
+         "First find the mean of the blue points at (2, 6). Project that mean onto the diagonal to reach (4, 4).",
+         f'<g class="pca-mean-first"><circle class="pca-mean-original" cx="{original_center[0]:g}" cy="{original_center[1]:g}" r="6"/>'
+         f'<text class="concept-hint pca-mean-original-label" x="{original_center[0]-12:g}" y="{original_center[1]-10:g}" '
+         f'text-anchor="end">Mean ({original_mean[0]:g}, {original_mean[1]:g})</text></g>',
+         guide(original_center, projected_center), mean_projection),
+    )
+    for title, description, first, second, result in routes:
+        x, y = position(*result)
+        shift = movement(original_center, (x, y)) if second else movement((x, y), (x, y))
+        end = (f'<g class="pca-mean-second">{second}'
+               f'<circle class="pca-mean-moving concept-p2" cx="{x:g}" cy="{y:g}" r="6" style="{shift}"/></g>'
+               f'<g class="pca-mean-match"><circle cx="{x:g}" cy="{y:g}" r="12"/>'
+               f'<text class="concept-hint projection-unit-text" x="{x+16:g}" y="{y+14:g}">({result[0]:g}, {result[1]:g})</text></g>')
+        plot = concept_plot(description, grid + line + blue_points + first + end, 450, 288)
+        cards.append(f'<article class="pca-sequence-card"><header><h3>{title}</h3></header>{plot}</article>')
+    stages = ("Start with the same points", "Project each point on the left. Find the mean on the right.",
+              "Average the projections on the left. Project the mean on the right.",
+              "Both calculations land at the same point")
+    return pca_sequence(stages, "".join(cards), "pca-mean-sequence")
+
+
+def pca_component_order():
+    points, angle = pca_diagonal_cloud()
+    origin = (224, 120)
+    u, v = cos(angle), sin(angle)
+    dx, dy = 82 * u, 82 * v
+    dots = "".join(concept_point(origin[0] + 15*x, origin[1] - 15*y, "neutral", 2) for x, y in points)
+    tip_first = (origin[0] + dx, origin[1] - dy)
+    tip_second = (origin[0] - dy, origin[1] - dx)
+    direction = (
+        '<path class="concept-gridline" d="M37 120H411 M224 16V220"/>'
+        f'<g opacity=".42">{dots}</g>'
+        + pca_vector(origin, tip_first, 2)
+        + pca_vector(origin, tip_second, 0)
+        + f'<text class="concept-hint projection-unit-text" x="{tip_first[0]+10:.2f}" y="{tip_first[1]-7:.2f}">First PC</text>'
+        + f'<text class="concept-hint projection-point-text" x="{tip_second[0]-10:.2f}" y="{tip_second[1]-6:.2f}" text-anchor="end">Second PC</text>'
+    )
+    plot = concept_plot(
+        "The first principal component points along the longest spread of the cloud. The second is perpendicular to it.",
+        direction, 450, 233,
+    )
+    ranks = (
+        ("First PC", "The largest eigenvalue gives the direction with the most spread."),
+        ("Second PC", "The second-largest eigenvalue gives the direction with the most spread among directions perpendicular to the first PC."),
+        ("j-th PC", "Use the eigenvector that goes with the j-th largest eigenvalue."),
+    )
+    cards = "".join(f'<div><dt>{label}</dt><dd>{description}</dd></div>' for label, description in ranks)
+    return '<div class="pca-figure-pair pca-order-figure">' + plot + f'<dl class="pca-order-ranks">{cards}</dl></div>'
+
+
+def pca_projection_visual(equation):
+    origin = (104, 151)
+    plot = concept_plot(
+        "The dashed perpendicular from observation x i lands on the orange projection point. "
+        "The signed distance from the origin along the green unit direction is the PCA score.",
+        '<path class="concept-axis" d="M38 151H385 M104 20V190"/>'
+        '<path class="projection-direction" d="M76 179L231 24"/>'
+        '<path class="projection-distance" d="M104 151L184 71"/>'
+        '<path class="concept-dash" d="M224 111L184 71"/>'
+        '<path class="projection-right-angle" d="M176 79l8 8 8 -8"/>'
+        + pca_vector(origin, (132,123), 2)
+        + concept_point(224,111,0,6) + concept_point(184,71,1,6)
+        + '<path class="projection-unit-leader" d="M122 95L128 117"/>'
+        '<text class="concept-hint projection-unit-text" x="118" y="92" text-anchor="end">Unit direction u₁</text>'
+        '<text class="concept-hint projection-point-text" x="240" y="115">Observation xᵢ</text>'
+        '<text class="concept-hint projection-foot-text" x="201" y="70">Projection point</text>'
+        '<text class="concept-hint" x="90" y="172">0</text>', 420, 200)
+    return ('<div class="pca-figure-pair pca-score-figure">' + plot
+            + '<div class="concept-card pca-formula-card">'
+            + equation(r"\text{Score}=u_1^\top x_i") + '</div></div>')
 
 
 def latent_labels_cue():
@@ -1463,7 +2004,421 @@ def note_visual(key):
     return ""
 
 
+@lru_cache(maxsize=1)
+def pca_digits():
+    path = Path(__file__).resolve().parents[1] / "data" / "pca-digits.json"
+    return loads(path.read_text(encoding="utf-8"))
+
+
+def digit_pixels(values, label, slot=""):
+    pixels = "".join(
+        f'<rect x="{i%8}" y="{i//8}" width="1" height="1" fill="rgb({gray},{gray},{gray})"/>'
+        for i, value in enumerate(values)
+        for gray in [round(255 * min(16, max(0, value)) / 16)]
+    )
+    return f'<svg class="digit-pixels" viewBox="0 0 8 8" role="img" aria-label="{label}" {slot}>{pixels}</svg>'
+
+
+def pca_application_overview():
+    reconstruction = pca_digits()["reconstructions"]["8"]["images"][3]
+    thumb = digit_pixels(reconstruction, "A handwritten three reconstructed from eight components")
+    scatter = concept_plot(
+        "An example of a two-dimensional view of component scores.",
+        '<path class="concept-axis" d="M22 124H234 M22 124V16"/>'
+        + "".join(concept_point(57 + x,151 - y, color, 3.2)
+                  for color,x,y in [(0,2,68),(0,15,67),(0,4,91),(0,26,79),(0,21,92),
+                                     (1,90,65),(1,95,86),(1,111,63),(1,124,80),
+                                     (2,139,112),(2,154,115),(2,154,130),(2,145,128)]),256,145)
+    whitened = concept_plot(
+        "A tilted cloud before preprocessing and a more evenly spread one afterward.",
+        '<path class="concept-axis" d="M17 76H101 M59 37V119 M155 76H239 M197 37V119 M113 76h28m-7 -6l7 6l-7 6"/>'
+        + "".join(concept_point(59+10*x, 76-10*y, 0, 3.1)
+                  for x,y in [(-3,-2),(-2,-1),(-1,-1.5),(0,0),(1,.5),(2,1.3),(3,2)])
+        + "".join(concept_point(197+10*x, 76-10*y, 2, 3.1)
+                  for x,y in [(-2,-1),(-2,1),(-1,-2),(0,0),(1,2),(2,-1),(2,1)]),256,145)
+    return '<div class="pca-application-overview">' + concept_grid(
+        concept_card("Compression", "Keep a short list of scores.", f'<div class="digit-thumb">{thumb}</div>'),
+        concept_card("Visualization", "Plot two or three scores.", scatter),
+        concept_card("Preprocessing", "Change the geometry for another method.", whitened),
+    ) + '</div>'
+
+
+def pca_compression_story():
+    return concept_grid(*(
+        concept_card(title, explanation)
+        for title, explanation in (
+            ("Store", "Keep the score along each chosen principal direction. One score per direction replaces a longer row of pixel values."),
+            ("Reconstruct", "Start at the mean image. Add what each saved component contributes to the pixels."),
+        )
+    ))
+
+
+def pca_compression_demo():
+    data = pca_digits()
+    first, default_count = 3, 8
+    frame = data["reconstructions"][str(default_count)]
+    counts = data["components"]
+    payload = dumps({key:data[key] for key in ("originals", "components", "reconstructions")}, separators=(",",":"))
+    options = "".join(f'<option value="{i}"{" selected" if i==first else ""}>{i}</option>' for i in range(10))
+    return (
+        '<div class="pca-digit-demo" data-digit-compression data-no-slide-wheel>'
+        '<div class="pca-digit-toolbar"><label>Digit <select data-digit-choice>' + options + '</select></label>'
+        f'<label>Components kept <input type="range" min="0" max="{len(counts)-1}" value="{counts.index(default_count)}" data-digit-components>'
+        f'<output data-digit-count>{default_count}</output></label></div>'
+        '<div class="pca-digit-compression-grid"><figure>'
+        + digit_pixels(data["originals"][first], "Original handwritten digit", "data-digit-original")
+        + '<figcaption>Original image</figcaption></figure><figure>'
+        + digit_pixels(frame["images"][first], "Reconstructed handwritten digit", "data-digit-reconstructed")
+        + '<figcaption>Reconstruction</figcaption></figure>'
+        '<div class="pca-digit-stats" aria-live="polite">'
+        f'<div><span>Variance retained across all images</span><strong data-digit-variance>{frame["variance"]:g}%</strong></div>'
+        f'<div><span>Pixel RMSE for this image</span><strong data-digit-error>{frame["rmse"][first]:g}</strong></div>'
+        '</div></div>'
+        f'<script type="application/json">{payload}</script></div>'
+    )
+
+
+def pca_tsne_intuition():
+    panels = []
+    for title, description, original in (
+        ("Start with original-space neighbors", "For each image, compare its pixel values with other images. Give close neighbors high similarity.", True),
+        ("Arrange points on a map", "Move the points so highly similar images tend to be nearby. The low-dimensional comparison uses a Student t distribution.", False),
+    ):
+        coords = [(70,105),(128,45),(185,103),(245,138),(275,62),(320,122)] if original else [
+            (95,76),(121,68),(109,104),(232,111),(247,79),(265,105)]
+        edges = [(0,1),(0,2),(1,2),(3,4),(3,5),(4,5)]
+        graphic = "".join(f'<path class="concept-dash" d="M{coords[i][0]} {coords[i][1]}L{coords[j][0]} {coords[j][1]}"/>'
+                          for i,j in edges)
+        graphic += "".join(concept_point(x,y,0 if i<3 else 1,7) for i,(x,y) in enumerate(coords))
+        panels.append(concept_card(title, description, concept_plot(title, graphic, 380, 165)))
+    return concept_grid(*panels)
+
+
+def pca_tsne_reading():
+    return concept_grid(
+        concept_card("PCA · read the axes", "Each axis is a linear combination of the original features. Its eigenvalue measures the variance captured along that axis."),
+        concept_card("t-SNE · inspect nearby points", "The map emphasizes local similarity. Check the original observations before interpreting visible islands or their spacing."),
+    )
+
+
+def pca_digit_comparison():
+    data = pca_digits()
+    data_keys = ("labels", "selected", "originalNeighbors", "originals", "embeddings", "pcaAxes")
+    payload = dumps({key:data[key] for key in data_keys}, separators=(",",":"))
+    options = "".join(f'<option value="{i}"{" selected" if i==3 else ""}>{i}</option>' for i in range(10))
+    colors = ("#8fadff", "#ffae85", "#7ee4d0", "#ffc95c", "#e7a5f8",
+              "#91d780", "#ff8db8", "#72c9fc", "#c2aafa", "#b8c5d3")
+    key = "".join(f'<span><i style="background:{color}"></i>{digit}</span>' for digit,color in enumerate(colors))
+    figures = "".join(
+        f'<figure class="pca-embedding-panel"><figcaption>{title}<output data-retained-neighbors></output></figcaption>'
+        f'<svg viewBox="0 0 430 285" role="img" aria-label="{title} map" data-embedding="{kind}"></svg></figure>'
+        for title,kind in (("PCA · first two components","PCA"),("t-SNE · local similarities","tsne"))
+    )
+    return (
+        '<div class="pca-digit-demo" data-digit-embedding data-no-slide-wheel>'
+        '<div class="pca-digit-toolbar"><label>Highlight digit <select data-digit-choice>' + options + '</select></label>'
+        '<label>t-SNE setting <select data-tsne-setting>'
+        '<option value="5 / 17">Perplexity 5 · seed 17</option>'
+        '<option value="30 / 17" selected>Perplexity 30 · seed 17</option>'
+        '<option value="60 / 17">Perplexity 60 · seed 17</option>'
+        '<option value="30 / 43">Perplexity 30 · seed 43</option></select></label>'
+        + digit_pixels(data["originals"][3], "Selected handwritten digit", "data-digit-original")
+        + '</div><div class="pca-embedding-grid">' + figures + '</div>'
+        '<div class="pca-embedding-legend"><span>Digit labels · used only for coloring</span>' + key
+        + '</div>' + f'<script type="application/json">{payload}</script></div>'
+    )
+
+
+def preprocessing_methods():
+    entries = (
+        ("Normalization", "Put each feature on a common fitted range.",
+         [(32,90),(63,100),(110,73),(151,96),(195,55)], 0),
+        ("Standardization", "Give each original feature mean zero and variance one.",
+         [(55,114),(82,84),(112,75),(132,55),(154,35)], 1),
+        ("PCA Whitening", "Rotate to principal axes and give every retained direction unit variance.",
+         [(75,103),(78,59),(112,77),(148,53),(151,104)], 2),
+    )
+    cards = []
+    for heading, description, points, group in entries:
+        axes = '<path class="concept-axis" d="M22 125H202 M22 125V22"/>' if group==0 else (
+            '<path class="concept-axis" d="M24 77H202 M112 20V135"/>')
+        chart = concept_plot(heading, axes + "".join(concept_point(x,y,group,5) for x,y in points), 224,145)
+        cards.append(concept_card(heading, description, chart))
+    return '<div class="pca-application-overview">' + concept_grid(*cards) + '</div>'
+
+
+PREPROCESSING_RAW_TICKS = ((-15, -10, -5, 0, 5, 10, 15, 20), (-3, -2, -1, 0, 1, 2, 3))
+PREPROCESSING_UNIT_TICKS = ((0, .5, 1), (0, .5, 1))
+PREPROCESSING_Z_TICKS = ((-2, -1, 0, 1, 2), (-2, -1, 0, 1, 2))
+
+
+@lru_cache
+def preprocessing_course_points():
+    source = Path(__file__).resolve().parents[1] / "data" / "two_gaussian_blobs.json"
+    traces = loads(source.read_text(encoding="utf-8"))["data"]
+    return tuple(tuple(zip(trace["x"], trace["y"], strict=True)) for trace in traces)
+
+
+def preprocessing_coordinates(point):
+    return "(" + ", ".join(f"{value:.2f}".replace("-", "−") for value in point) + ")"
+
+
+def preprocessing_scatter(title, points, ticks, selected=(), *, wide=False, scaled=False):
+    width = 620 if wide else 414
+    bounds = (width / 2 - 99, width / 2 + 99, 14, 212) if scaled else (48, width - 25, 14, 212)
+    left, right, top, bottom = bounds
+    xs, ys = ticks
+    # Leave room for markers at the fitted endpoints, and keep the range fixed while selecting points.
+    margins = (.06, .06) if scaled else (.08, .1)
+    xmin, xmax = xs[0] - (xs[-1] - xs[0]) * margins[0], xs[-1] + (xs[-1] - xs[0]) * margins[0]
+    ymin, ymax = ys[0] - (ys[-1] - ys[0]) * margins[1], ys[-1] + (ys[-1] - ys[0]) * margins[1]
+
+    def xy(x, y):
+        return left + (x - xmin) / (xmax - xmin) * (right - left), bottom - (y - ymin) / (ymax - ymin) * (bottom - top)
+
+    grid = []
+    for tick in xs:
+        x, _ = xy(tick, 0)
+        grid.append(f'<path class="{"concept-axis" if tick == 0 else "concept-gridline"}" d="M{x:.2f} {top}V{bottom}"/>'
+                    f'<text class="concept-hint" x="{x:.2f}" y="{bottom+16}" text-anchor="middle">{fmt(tick)}</text>')
+    for tick in ys:
+        _, y = xy(0, tick)
+        grid.append(f'<path class="{"concept-axis" if tick == 0 else "concept-gridline"}" d="M{left} {y:.2f}H{right}"/>'
+                    f'<text class="concept-hint" x="{left-8:g}" y="{y+4:.2f}" text-anchor="end">{fmt(tick)}</text>')
+    dots = " ".join(f"M{x:.2f} {y:.2f}h.01" for x, y in (xy(*point) for point in points))
+    markers = []
+    for point, label, kind in selected:
+        x, y = xy(*point)
+        markers.append(f'<circle class="preprocess-marker {kind}" cx="{x:.2f}" cy="{y:.2f}" r="5.2"/>')
+        if label:
+            label_x = x - 9 if x > right - 35 else x + 9
+            anchor = "end" if x > right - 35 else "start"
+            label_y = y + 15 if y < top + 16 else y - 8
+            markers.append(f'<text class="concept-hint preprocess-marker-label {kind}" x="{label_x:.2f}" '
+                           f'y="{label_y:.2f}" text-anchor="{anchor}">{escape(label)}</text>')
+    graphic = ("".join(grid) + f'<path class="preprocess-observations" d="{dots}"/>'
+               + "".join(markers)
+               + f'<text class="concept-hint" x="{(left+right)/2:g}" y="249" text-anchor="middle">X₁</text>'
+               f'<text class="concept-hint" x="{left-33:g}" y="112" text-anchor="middle" '
+               f'transform="rotate(-90 {left-33:g} 112)">X₂</text>')
+    description = f"{title}. Scatterplot of {len(points)} observations on feature axes X1 and X2."
+    if selected:
+        description += " Highlighted: " + ", ".join(
+            f"{label or 'selected point'} {preprocessing_coordinates(point)}" for point, label, _ in selected
+        ) + "."
+    return concept_plot(description, graphic, width, 255)
+
+
+def preprocessing_original():
+    points = sum(preprocessing_course_points(), ())
+    return ('<div class="preprocess-original">'
+            + preprocessing_scatter("Original course data", points, PREPROCESSING_RAW_TICKS, wide=True)
+            + '</div>')
+
+
+def preprocessing_pair(original, transformed, title):
+    return ('<div class="preprocess-pair">'
+            f'<figure><figcaption>Original features</figcaption>{original}</figure>'
+            f'<figure><figcaption>{escape(title)}</figcaption>{transformed}</figure></div>')
+
+
+def preprocessing_row_example(standardized):
+    groups = preprocessing_course_points()
+    points = sum(groups, ())
+    axes = tuple(zip(*points))
+    if standardized:
+        origins, scales = tuple(map(sample_mean, axes)), tuple(map(stdev, axes))
+        title, ticks = "Standardized features", PREPROCESSING_Z_TICKS
+        origin_label, scale_label = "mean", "sample SD"
+    else:
+        origins, scales = tuple(map(min, axes)), tuple(max(axis) - min(axis) for axis in axes)
+        title, ticks = "Min–max normalized features", PREPROCESSING_UNIT_TICKS
+        origin_label, scale_label = "minimum", "range"
+
+    def transform(point):
+        return tuple((value - origin) / scale for value, origin, scale in zip(point, origins, scales, strict=True))
+
+    transformed = tuple(map(transform, points))
+    candidates = (
+        ("Point in the lower-left cloud", min(groups[1], key=lambda p: dist(p, (-10, -2)))),
+        ("Point in the upper-right cloud", min(groups[0], key=lambda p: dist(p, (10, 2)))),
+        ("Smallest X₁", min(points)),
+        ("Largest X₂", max(points, key=lambda p: p[1])),
+    )
+    stats = " · ".join(f"{axis} {origin_label} {origin:.2f}, {scale_label} {scale:.2f}" for axis, origin, scale in
+                       zip(("X₁", "X₂"), origins, scales, strict=True))
+    views = []
+    for name, point in candidates:
+        selected = transform(point)
+        before = preprocessing_scatter("Original features", points, PREPROCESSING_RAW_TICKS, ((point, "Selected", "tracked"),))
+        after = preprocessing_scatter(title, transformed, ticks, ((selected, "Selected", "tracked"),), scaled=True)
+        views.append((name, f"{preprocessing_coordinates(point)} becomes {preprocessing_coordinates(selected)}",
+                      f"{stats}.", preprocessing_pair(before, after, title)))
+    return "Highlight an observation", views
+
+
+def preprocessing_outlier_example():
+    groups = preprocessing_course_points()
+    points = sum(groups, ())
+    anchors = (min(groups[1], key=lambda p: dist(p, (-10, -2))), min(groups[0], key=lambda p: dist(p, (10, 2))))
+    selected = tuple((point, label, "tracked") for point, label in zip(anchors, ("A", "B"), strict=True))
+    before = preprocessing_scatter("Original 600 observations", points, PREPROCESSING_RAW_TICKS, selected)
+    xs, ys = zip(*points)
+    xmin, xmax, ymin, ymax = min(xs), max(xs), min(ys), max(ys)
+    original_gap = (anchors[1][0] - anchors[0][0]) / (xmax - xmin)
+    views = []
+    for outlier_x in (None, 25, 45, 70, 100):
+        high = xmax if outlier_x is None else outlier_x
+        span = high - xmin
+
+        def transform(point):
+            x, y = point
+            return (x - xmin) / span, (y - ymin) / (ymax - ymin)
+
+        marks = [(transform(point), label, kind) for point, label, kind in selected]
+        if outlier_x is not None:
+            marks.append((transform((outlier_x, 0)), "Outlier", "outlier"))
+        horizontal_gap = transform(anchors[1])[0] - transform(anchors[0])[0]
+        after = preprocessing_scatter("After refitting min–max", tuple(map(transform, points)),
+                                      PREPROCESSING_UNIT_TICKS, marks, scaled=True)
+        comparison = f"{horizontal_gap:.2f}" if outlier_x is None else f"{original_gap:.2f} → {horizontal_gap:.2f}"
+        views.append(("No outlier" if outlier_x is None else str(outlier_x),
+                      f"Horizontal gap from A to B after scaling: {comparison}",
+                      f"The fitted X₁ maximum is {high:.2f}. The original 600 observations keep the same raw coordinates.",
+                      preprocessing_pair(before, after, "After refitting min–max")))
+    return "Outlier’s original X₁", views
+
+
+def preprocessing_shape_example():
+    random = Random(23)
+    gaussian = tuple((random.gauss(3, 3.3), random.gauss(1.2, 1.1)) for _ in range(240))
+    skewed = tuple((x, .1*x + random.gauss(0, .68)) for x in (random.gammavariate(2, 2.8) for _ in range(240)))
+    views = []
+    for name, points, raw_ticks, explanation in (
+        ("Gaussian cloud", gaussian, ((-10, -5, 0, 5, 10, 15, 20), (-3, -2, -1, 0, 1, 2, 3, 4)),
+         "The cloud stays roughly elliptical. The feature axes are now measured in standard deviations."),
+        ("Right-skewed cloud", skewed, ((0, 5, 10, 15, 20, 25), (-2, -1, 0, 1, 2, 3, 4)),
+         "Most points are on the left. The long tail to the right remains after changing units."),
+        ("Two clouds from the course", sum(preprocessing_course_points(), ()), PREPROCESSING_RAW_TICKS,
+         "The two separated groups remain visible after both features are centered and scaled."),
+    ):
+        axes = tuple(zip(*points))
+        centered = tuple(map(sample_mean, axes))
+        scales = tuple(map(stdev, axes))
+        transformed = tuple(tuple((v - m) / s for v, m, s in zip(point, centered, scales, strict=True)) for point in points)
+        extent = max(2, ceil(max(abs(value) for point in transformed for value in point)))
+        step = 1 if extent <= 3 else 2
+        extent = ceil(extent / step) * step
+        z_ticks = tuple(range(-extent, extent + 1, step))
+        before = preprocessing_scatter("Original features", points, raw_ticks)
+        after = preprocessing_scatter("Standardized features", transformed, (z_ticks, z_ticks), scaled=True)
+        views.append((name, name, explanation, preprocessing_pair(before, after, "Standardized features")))
+    return "Choose a 2D dataset", views
+
+
+def pca_standardized_tilt():
+    points, _ = pca_diagonal_cloud()
+    spread = [sqrt(sum(row[j]**2 for row in points)/(len(points)-1)) for j in (0,1)]
+    return concept_grid(*(
+        concept_card(
+            heading, description,
+            concept_plot(heading, '<path class="concept-axis" d="M20 110H310 M165 19V201"/>'
+                         + "".join(concept_point(165+factor*x/sx,110-factor*y/sy,color,1.9) for x,y in points),
+                         330,218),
+        )
+        for heading,description,sx,sy,factor,color in (
+            ("Original feature axes", "The features tend to increase together.", 1,1,13,0),
+            ("Standardized feature axes", "Each feature has unit variance. The upward tilt remains.", *spread,27,1),
+        )
+    ))
+
+
+def distance_scale_view(factor):
+    a, b = (8*factor,1), (factor,3)
+    da, db = hypot(*a), hypot(*b)
+    origin = (116,181)
+    def xy(x,y):
+        return origin[0]+34*x,origin[1]-34*y
+    plot = '<path class="concept-axis" d="M91 181H454 M116 35V205"/>'
+    for label, point, color in (("A", a, 0), ("B", b, 1)):
+        x,y = xy(*point)
+        plot += f'<path class="concept-dash" d="M{origin[0]} {origin[1]}L{x:g} {y:g}"/>'
+        plot += concept_point(x,y,color,7) + f'<text class="concept-hint" x="{x+11:g}" y="{y-4:g}">{label}</text>'
+    plot += concept_point(*origin,2,6) + '<text class="concept-hint" x="103" y="214">Query</text>'
+    nearest = "A" if da < db else "B"
+    return (f"{nearest} is the nearest neighbor",
+            f"Distance to A is {fmt(da)}. Distance to B is {fmt(db)}. The scale changes only the horizontal coordinate.",
+            concept_plot(f"Distances on a fixed scale. Point {nearest} is closer.", plot,460,220))
+
+
+def pca_whitening_stages():
+    points, theta = pca_diagonal_cloud()
+    cos_theta, sin_theta = cos(theta), sin(theta)
+    coordinates = [(cos_theta*x + sin_theta*y, -sin_theta*x + cos_theta*y) for x,y in points]
+    sx, sy = [sqrt(sum(row[j]**2 for row in coordinates)/(len(points)-1)) for j in (0,1)]
+    principal = [(3*x/sx, y/sy) for x,y in coordinates]
+    highlighted = min(range(len(principal)), key=lambda i: dist(principal[i], (3.4, .8)))
+    angle = pi/6
+    u,v = cos(angle),sin(angle)
+    centered = [(u*x-v*y,v*x+u*y) for x,y in principal]
+    original = [(x+1.1,y+.75) for x,y in centered]
+    whitened = [(x/3,y) for x,y in principal]
+    all_positions = original + centered + principal + whitened
+    scale = min(180 / max(abs(x) for x, _ in all_positions),
+                88 / max(abs(y) for _, y in all_positions))
+    views = []
+    for step, title, detail, points, axes in (
+        ("Original", "A tilted cloud away from the origin", "The original axes have different spreads and positive covariance.",original,("Feature 1","Feature 2")),
+        ("1 · Center", "Move the mean to the origin", "Subtract the same mean from every row. The axes and the overall spread stay as they were.",centered,("Feature 1","Feature 2")),
+        ("2 · Rotate", "Read the scores along the principal axes", "The tilted cloud is now aligned with the axes. Component variances are 9 and 1, and covariance is zero.",principal,("PC1","PC2")),
+        ("3 · Rescale", "Make both component variances equal to one", "Divide the first score by 3 and the second by 1. Covariance stays zero.",whitened,("Whitened 1","Whitened 2")),
+    ):
+        ox,oy = 239,119
+        x,y=points[highlighted]
+        body = '<path class="concept-axis" d="M54 119H420 M239 21V220"/>'
+        body += f'<text class="concept-hint" x="420" y="144" text-anchor="end">{axes[0]}</text>'
+        body += f'<text class="concept-hint" x="248" y="35">{axes[1]}</text>'
+        body += "".join(concept_point(ox+scale*a,oy-scale*b,0,3.3) for a,b in points)
+        body += f'<circle class="concept-selected" cx="{ox+scale*x:g}" cy="{oy-scale*y:g}" r="8"/>'
+        body += f'<text class="concept-hint" x="36" y="229">Selected point ({x:.2f}, {y:.2f})</text>'
+        views.append((step,title,detail,concept_plot(f"{title}. Selected point ({x:.2f}, {y:.2f}).",body,448,242)))
+    return "Transformation step", views
+
+
 def lesson_visual(key, equation):
+    if key.startswith("pca-feature-space-"):
+        return pca_feature_space(int(key.rsplit("-", 1)[1]))
+    if key == "pca-spread-recap":
+        return pca_spread_recap()
+    if key == "pca-space-basis":
+        return pca_basis_visual()
+    if key == "unit-projection-intro":
+        return unit_projection_intro(equation)
+    if key == "pca-eigen-recap":
+        return pca_eigen_visual(equation)
+    if key == "pca-notation":
+        return pca_notation(equation)
+    if key == "pca-maximum-variance":
+        return pca_maximum_variance()
+    if key == "pca-projected-mean-visual":
+        return pca_projected_mean_visual()
+    if key == "pca-component-order":
+        return pca_component_order()
+    pca_application_visuals = {
+        "pca-applications": pca_application_overview,
+        "pca-compression-story": pca_compression_story,
+        "pca-digits-compression": pca_compression_demo,
+        "pca-tsne-intuition": pca_tsne_intuition,
+        "pca-digits-comparison": pca_digit_comparison,
+        "pca-tsne-reading": pca_tsne_reading,
+        "preprocessing-methods": preprocessing_methods,
+        "preprocessing-original": preprocessing_original,
+        "pca-standardized-tilt": pca_standardized_tilt,
+    }
+    if key in pca_application_visuals:
+        return pca_application_visuals[key]()
+    if key == "pca-projection":
+        return pca_projection_visual(equation)
     if key == "em-likelihood-comparison":
         return em_likelihood_comparison(equation)
     if key == "em-model-comparison":
@@ -1569,33 +2524,12 @@ def examples():
     cases["cut"] = states("Cut height", range(9), lambda height: cut(height, groups))
     cases["linkage"] = linkage_example()
     cases["next-merge"] = next_merge_example()
-    cases["projection"] = states("Angle in degrees", range(-90,91,15),
-        lambda angle: (f'Score = {fmt(3*cos(radians(angle))+sin(radians(angle)))}',
-                       'The orange point is the projection. The dashed segment meets the candidate axis at a right angle.',
-                       projection_plot(angle)))
-    cases["unit"] = ("Direction and length", [(f"{direction} · length {c}", *result(
-        f'Projected variance = {c}² × {base} = {c*c*base}',
-        f'The unit direction along {direction} has variance {base}.'))
-        for direction, base in (("X₁",9),("X₂",1)) for c in (1,2,3)])
-    cases["compression"] = states("Components to keep", [1,2,3],lambda d: result(
-        f'{sum([9,3,1][:d])/13:.1%} of total variance retained',
-        f'Original row (6, 2, 1), mean (2, 1, 0). Reconstruction {tuple([6,2,1][:d]+[2,1,0][d:])}.'))
-    cases["neighbor-scale"] = states("Multiplier on feature 1", [.01,.05,.1,.5,1],lambda c: result(
-        f'Distance to A: {fmt(hypot(8*c,1))} · distance to B: {fmt(hypot(c,3))}',
-        f'Query (0,0), A (8,1), B (1,3). Neighbor {"A" if hypot(8*c,1)<hypot(c,3) else "B"} is closer.'))
-    cases["minmax"] = states("Observation x", range(5,36,5),lambda x: (
-        f'({x} − 10) ÷ (30 − 10) = {fmt((x-10)/20)}', 'The lower and upper fitted endpoints map to 0 and 1.',
-        axis([(0,'Fitted min',0,91),(1,'Fitted max',0,91),((x-10)/20,'Transformed x',1,56)], (-.3,1.3))))
-    cases["outlier"] = states("Fitted maximum", [30,40,60,110],lambda x: (
-        f'Value 20 maps to {fmt(10/(x-10))}', f'Value 15 maps to {fmt(5/(x-10))}. The new range is {x-10}.',
-        axis([(0,'0',0,102),(1,'1',0,102),(5/(x-10),'Raw 15',1,59),(10/(x-10),'Raw 20',0,90)], (0,1))))
-    cases["standardize"] = states("Observation x", range(20,81,5),lambda x: (
-        f'({x} − 50) ÷ 10 = {fmt((x-50)/10)}', 'A one-unit move on the new axis is ten original units.',
-        axis([(0,'Mean',0,92),((x-50)/10,'Standardized x',1,56)], (-3,3))))
-    cases["shape"] = ("Example feature", [(name, title, detail, standardization_plot(name)) for name,title,detail in (
-        ("Gaussian", "A bell curve remains a bell curve", "With population parameters it is centered at 0 with standard deviation 1."),
-        ("Right-skewed", "The long right tail stays on the right", "Subtracting the mean and dividing by a positive number preserves the order of every value."),
-        ("Two peaks", "Two peaks remain two peaks", "Standardization moves the peaks and changes their scale while preserving the overall shape."))])
+    cases["neighbor-scale"] = states("Multiplier on feature 1", [.01,.05,.1,.5,1], distance_scale_view)
+    cases["whitening-stages"] = pca_whitening_stages()
+    cases["minmax"] = preprocessing_row_example(standardized=False)
+    cases["outlier"] = preprocessing_outlier_example()
+    cases["standardize"] = preprocessing_row_example(standardized=True)
+    cases["shape"] = preprocessing_shape_example()
     cases["whiten"] = states("Pair of PCA scores", [(6,2),(-3,1),(0,-2),(3,0)],lambda z: result(
         f'Whitened scores: ({fmt(z[0]/3)}, {fmt(z[1])})',
         f'First: {z[0]} ÷ √9 = {fmt(z[0]/3)}. Second: {z[1]} ÷ √1 = {fmt(z[1])}.'))

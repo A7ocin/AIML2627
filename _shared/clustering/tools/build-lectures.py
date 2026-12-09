@@ -20,14 +20,18 @@ EXAMPLES = EXAMPLES_MODULE.examples()
 COURSE = Path(__file__).resolve().parents[3]
 SHARED = "../_shared/clustering"
 LEGACY_FEATURE_FOLDERS = {4: "18_Clustering_Part_4", 5: "19_Clustering_Part_5"}
+PCA_APPLICATION_QUESTIONS = ("L07-O02",)
 QUESTION_PARTS = [
     ("L07-C01", "L07-C02", "L07-C03", "L07-C04", "L07-O01"),
     ("L07-C05", "L07-C06"),
     ("L07-C07", "L07-O03"),
-    ("L07-C08", "L07-O02"),
-    ("L07-C09", "L07-C10"),
+    ("L07-C12", "L07-C17", "L07-C13", "L07-C11", "L07-C14", "L07-C08"),
+    PCA_APPLICATION_QUESTIONS + ("L07-C15", "L07-C09", "L07-C16", "L07-C10"),
 ]
-DECK_QUESTION_EXCLUSIONS = {2: ("L07-C05", "L07-C06")}
+DECK_QUESTION_EXCLUSIONS = {
+    2: ("L07-C05", "L07-C06"),
+    4: ("L07-C14",),
+}
 FORMULA_BUILDS = {
     "objective": ("rows", ("Choose centroids and assignments",
                             "Expand the distortion", "Require one assignment per observation")),
@@ -87,9 +91,9 @@ INTERACTIVE_VISUALS = {
                           "Combine both averages into one score"),
 }
 SWEEP_SLIDERS = {
-    "mean", "assignment", "weighted", "merge-count", "cut", "projection", "minmax",
-    "outlier", "standardize", "small-eigenvalue",
+    "mean", "assignment", "weighted", "merge-count", "cut", "projection", "outlier", "small-eigenvalue",
 }
+PREPROCESSING_EXAMPLES = {"minmax", "outlier", "standardize", "shape"}
 TAKEAWAYS = (
     ["Assign points to centroids and recompute the means.",
      "Explain why distortion falls as more centroids are allowed.",
@@ -102,14 +106,19 @@ TAKEAWAYS = (
      "Explain how the linkage rule can change the next merge."],
     ["Calculate a score along a principal direction.",
      "Connect an eigenvalue to the variance that its component captures.",
-     "Use retained scores for reconstruction or visualization."],
-    ["Distinguish range scaling, variance scaling and whitening.",
+     "Order the principal directions by the variance they capture."],
+    ["Use principal component scores for compression, reconstruction, and visualization.",
+     "Distinguish range scaling, variance scaling and whitening.",
      "Explain how whitening uses the PCA directions and eigenvalues.",
      "Apply the same fitted transformation to new observations."],
 )
 READING = (
     "G. James et al., <cite>An Introduction to Statistical Learning with Applications in Python</cite>, chapter 12.",
     "C. M. Bishop, <cite>Pattern Recognition and Machine Learning</cite>, chapters 9 and 12.",
+    '<a href="https://www.jmlr.org/beta/papers/v9/vandermaaten08a.html">Van der Maaten and Hinton, <cite>Visualizing Data using t-SNE</cite></a>.',
+    '<a href="https://doi.org/10.23915/distill.00002">Wattenberg, Viégas, and Johnson, <cite>How to Use t-SNE Effectively</cite></a>.',
+    '<a href="https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html">scikit-learn handwritten digits dataset</a>.',
+
 )
 
 
@@ -189,7 +198,7 @@ def prose(value):
         else:
             text = escape(piece)
             text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
-            pieces[index] = text.replace("&lt;br&gt;", "<br>")
+            pieces[index] = text.replace("&lt;br&gt;", "<br>").replace("&lt;em&gt;", "<em>").replace("&lt;/em&gt;", "</em>")
     return "".join(pieces)
 
 
@@ -222,6 +231,16 @@ def bayes_context(highlight):
 
 
 def lesson_equation(key, value):
+    previous = {
+        "pca-lagrange": CONTENT_MODULE.PCA_CONSTRAINED_OBJECTIVE,
+        "eigen-variance": EXAMPLES_MODULE.WALKTHROUGHS["pca-eigen-derivation"][-1][1],
+    }.get(key)
+    if previous:
+        return (
+            '<div class="lesson-formula with-previous-step">'
+            f'<div class="walkthrough-previous"><span>Previous step</span>{math(previous, "block")}</div>'
+            f'{math(value, "block")}</div>'
+        )
     if key == "bayes-mixture":
         words = r"\text{Posterior}=\frac{\text{Likelihood}\,\times\,\text{Prior}}{\text{Evidence}}"
         return (
@@ -332,7 +351,7 @@ def gmm_em_disclosure(key):
             f'<p>{prose(caption)}</p></div></details>')
 
 
-def walkthrough_markup(key, handout):
+def walkthrough_markup(key, handout, first_previous):
     steps = EXAMPLES_MODULE.WALKTHROUGHS[key]
     if handout:
         return '<ol class="handout-walkthrough">' + "".join(
@@ -345,8 +364,9 @@ def walkthrough_markup(key, handout):
     for index, (label, formula, detail) in enumerate(steps):
         title = f"{index + 1}. {label}"
         choices.append(f'<option value="{index}">{escape(title)}</option>')
-        previous = (f'<div class="walkthrough-previous"><span>Previous step</span>{equation(steps[index-1][1])}</div>'
-                    if index else '')
+        previous_formula = steps[index - 1][1] if index else first_previous
+        previous = (f'<div class="walkthrough-previous"><span>Previous step</span>{equation(previous_formula)}</div>'
+                    if previous_formula else '')
         panels.append(
             f'<div class="walkthrough-stage" data-view{" hidden" if index else ""}>'
             f'<div class="walkthrough-equation"><h3>{escape(label)}</h3>{previous}{equation(formula)}</div>'
@@ -361,53 +381,62 @@ def walkthrough_markup(key, handout):
     )
 
 
-def example_markup(key, handout=False):
+def example_markup(key, handout=False, *, first_previous=''):
     if key == "voronoi":
         return EXAMPLES_MODULE.voronoi_markup()
     if key in EXAMPLES_MODULE.GMM_PRESETS:
         return EXAMPLES_MODULE.mixture_demo(key)
     if key in EXAMPLES_MODULE.WALKTHROUGHS:
-        return walkthrough_markup(key, handout)
+        return walkthrough_markup(key, handout, first_previous)
 
-    if key == "variance-proof":
-        label = "Derivation step"
-        views = [(name, name, detail, equation(formula))
-                 for name, formula, detail in EXAMPLES_MODULE.PROOF]
-    elif key == "assignment":
+    if key == "assignment":
         label, views = EXAMPLES_MODULE.assignment_example(equation)
     elif key == "weighted":
         label, views = EXAMPLES_MODULE.weighted_update_example()
     elif key == "first-merge":
         label, views = EXAMPLES_MODULE.first_merge_example(equation)
+    elif key == "gram-schmidt":
+        label, views = EXAMPLES_MODULE.gram_schmidt_example()
+    elif key == "projection":
+        label, views = EXAMPLES_MODULE.unit_projection_example()
     else:
         label, views = EXAMPLES[key]
     slider = key in SWEEP_SLIDERS
+    initial_view = {"projection": "45°"}.get(key)
+    initial = next((i for i, view in enumerate(views) if view[0] == initial_view), 0)
     if slider:
-        control = (f'<input type="range" min="0" max="{len(views)-1}" step="1" value="0" data-choice>'
-                   f'<output data-choice-output>{escape(views[0][0])}</output>')
+        control = (f'<input type="range" min="0" max="{len(views)-1}" step="1" value="{initial}" data-choice>'
+                   f'<output data-choice-output>{escape(views[initial][0])}</output>')
     else:
-        choices = "".join(f'<option value="{i}">{escape(item[0])}</option>' for i, item in enumerate(views))
+        choices = "".join(f'<option value="{i}"{" selected" if i == initial and initial else ""}>{escape(item[0])}</option>'
+                          for i, item in enumerate(views))
         control = f'<select data-choice>{choices}</select>'
     panels = []
     for index, (_, heading, detail, visual, *calculation) in enumerate(views):
-        if key == "variance-proof":
-            heading = f"{index + 1}. {heading}"
         panels.append(
-            f'<div class="example-panel{" with-visual" if visual else ""}{" proof-panel" if key == "variance-proof" else ""}"'
-            f' data-view data-value="{escape(views[index][0], quote=True)}"{" hidden" if index else ""}>'
+            f'<div class="example-panel{" with-visual" if visual else ""}"'
+            f' data-view data-value="{escape(views[index][0], quote=True)}"{" hidden" if index != initial else ""}>'
             f'<div class="example-copy"><h3>{escape(heading)}</h3><p>{escape(detail)}</p>'
             f'{"".join(calculation)}</div>{visual}</div>'
         )
     print_steps = ""
-    if handout and key in {"variance-proof", "em-rounds"}:
+    if handout and key in {"em-rounds", "gram-schmidt"}:
         print_steps = '<ol class="print-proof">' + "".join(
             f'<li><strong>{escape(name)}</strong>{visual}<p>{escape(detail)}</p>{"".join(calculation)}</li>'
             for name, _, detail, visual, *calculation in views
         ) + "</ol>"
     reference = EXAMPLES_MODULE.weighted_update_reference(equation) if key == "weighted" else ""
-    return (f'<div class="lesson-example" data-example="{key}" data-no-slide-wheel>'
+    initial_attr = f' data-initial="{initial}"' if initial else ""
+    presets = ""
+    if key == "projection":
+        labels = {"0°": "Aligned", "90°": "Perpendicular", "180°": "Opposite"}
+        presets = '<div class="projection-presets">' + "".join(
+            f'<button type="button" data-choice-index="{i}" aria-pressed="false">{labels[view[0]]}</button>'
+            for i, view in enumerate(views) if view[0] in labels
+        ) + '</div>'
+    return (f'<div class="lesson-example" data-example="{key}"{initial_attr} data-no-slide-wheel>'
             f'<div class="example-toolbar"><label>{escape(label)} {control}</label>'
-            '<button type="button" data-prev disabled>Back</button><button type="button" data-next>Next</button></div>'
+            f'<button type="button" data-prev disabled>Back</button><button type="button" data-next>Next</button>{presets}</div>'
             f'{reference}<div aria-live="polite">{"".join(panels)}</div></div>{print_steps}')
 
 
@@ -452,8 +481,8 @@ def course_links(part, handout=False):
 
 
 def migration(part, handout=False):
-    """Keep external links to topics moved out of the two former packs working."""
-    if part > 2:
+    """Keep external links to topics that moved between packs working."""
+    if part not in {1, 2, 4}:
         return ""
     old = [
         "unlabeled data-lab meaning centroids objective assign update source-animation kmeans-lab initialization limits "
@@ -467,23 +496,30 @@ def migration(part, handout=False):
     positions = {slide['key']: (i, slide['key']) for i, lecture in enumerate(LECTURES, 1)
                  for slide in parse(lecture[3])}
     positions.update(limits=(1, "initialization"), answers=(5, "practice"), references=(5, "part-references"),
-                     elbow=(1, "elbow-source"), alternation=(1, "objective"))
+                     elbow=(1, "elbow-source"), alternation=(1, "objective"), workflow=(5, "compare-pipeline"),
+                     **{"pca-lab": (4, "pca-component-order")})
     mapping = {}
     prefix = "chapter-" if handout else "/"
     page = "handout.html" if handout else "index.html"
-    for key in old[part-1].split():
+    if part == 4:
+        moved_keys = ['pca-lab', *(slide['key'] for slide in parse(LECTURES[4][3])
+                                 if slide['topic'] == '7.6.1 · Applications')]
+    else:
+        moved_keys = old[part-1].split()
+    for key in moved_keys:
         dest, anchor = positions[key]
         if dest != part or anchor != key:
             mapping[prefix + key] = f"../{folder(dest)}/{page}#{prefix}{anchor}"
     if not handout:
-        for i, ids in enumerate(QUESTION_PARTS, 1):
+        question_groups = ((5, PCA_APPLICATION_QUESTIONS),) if part == 4 else enumerate(QUESTION_PARTS, 1)
+        for i, ids in question_groups:
             if i == part:
                 continue
             for question in ids:
                 mapping[f"/wooclap-{question.lower()}"] = f"../{folder(i)}/index.html#/wooclap-{question}"
     redirect = ('const path=paths[location.hash.slice(1).toLowerCase()]'
                 ';if(path){const target=new URL(path,location.href);target.search=location.search;location.replace(target)}')
-    if part == 2:
+    if part in {2, 4}:
         redirect = 'const follow=()=>{' + redirect + '};addEventListener("hashchange",follow);follow()'
     return ('<script>(()=>{const paths=' + dumps(mapping, ensure_ascii=False) + ';' + redirect + '})();</script>')
 
@@ -492,8 +528,8 @@ def render_deck(part, title_text, intro, topics, slides):
     styles = [f"{SHARED}/lib/reveal/{name}.min.css" for name in ["reset", "reveal"]]
     styles += [f"{SHARED}/css/{name}.css" + ("?v=2" if part == 2 and name == "clustering" else "") for name in
                ["theme-base", "search", "regression", "classification", "classification2", "clustering"]]
-    styles += ["../wooclap/slides-wooclap.css?v=1", "../course-parts.css?v=9",
-               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8"}.get(part, "")]
+    styles += [f"../wooclap/slides-wooclap.css?v={2 if part == 4 else 1}", "../course-parts.css?v=9",
+               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=4"}.get(part, "")]
     lecture = part + 15
     label = f"AIML · Lecture {lecture} · {title(part)}"
     topics_html = "".join(f'<div><strong>{escape(t)}</strong></div>' for t in topics)
@@ -519,8 +555,10 @@ def render_deck(part, title_text, intro, topics, slides):
             content += lab_markup(extra[1:])
             classes = "lab-slide clustering-slide"
         elif extra.startswith("%"):
-            content += example_markup(extra[1:])
-            if key in {"elbow-rule", "distortion-example", "em-rounds", "voronoi"} or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS:
+            previous = CONTENT_MODULE.PCA_LAGRANGIAN if key == "eigen" else ""
+            content += example_markup(extra[1:], first_previous=previous)
+            if (key in {"elbow-rule", "distortion-example", "em-rounds", "voronoi", "projection-example", "gram-schmidt", "neighbor-scale", "whitening-walkthrough", "whitening-calc"}
+                    or extra[1:] in PREPROCESSING_EXAMPLES or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS):
                 content += f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide example-slide"
         elif extra.startswith("!"):
@@ -549,28 +587,29 @@ def render_deck(part, title_text, intro, topics, slides):
         out.append(section("part-references", "Further reading", "Textbook chapters on clustering and PCA",
                            '<ul class="lesson-list">' + ''.join(f'<li>{item}</li>' for item in READING) + '</ul>',
                            "clustering-slide"))
-    out.append(section("part-takeaways", title(part), "What to remember", roadmap, "clustering-slide"))
+    if part != 4:
+        out.append(section("part-takeaways", title(part), "What to remember", roadmap, "clustering-slide"))
     out.append(section("course-navigation", title(part), "Continue the course", course_links(part), "clustering-slide"))
     out.append('</div></div><div class="lesson-tag"></div>')
     out.append('<nav class="deck-nav" aria-label="Slide navigation">'
                '<button data-nav="prev" aria-label="Previous slide">←</button>'
                '<button data-nav="overview" aria-label="Slide overview">Overview</button>'
                '<button data-nav="next" aria-label="Next slide">→</button></nav>')
-    examples_script = f"{SHARED}/js/lecture-examples.js" + {1: "?v=3", 2: "?v=4"}.get(part, "")
-    widget_versions = {1: {"engine": "?v=2", "widgets": "?v=2"}, 2: {"widgets": "?v=5"}, 3: {"widgets": "?v=3"}}.get(part, {})
-    question_data_version = {3: 6, 4: 7, 5: 7}.get(part, 5)
+    examples_script = f"{SHARED}/js/lecture-examples.js" + {1: "?v=3", 2: "?v=4", 4: "?v=9", 5: "?v=2"}.get(part, "")
+    widget_versions = {1: {"engine": "?v=2", "widgets": "?v=2"}, 2: {"widgets": "?v=5"}, 3: {"widgets": "?v=3"}, 4: {"widgets": "?v=9"}, 5: {"widgets": "?v=1"}}.get(part, {})
+    question_data_version = {3: 6, 4: 22, 5: 10}.get(part, 5)
     out.append(scripts(f"{SHARED}/lib/reveal/reveal.min.js", examples_script,
                        f"{SHARED}/lib/plotly.min.js",
                        *(f"{SHARED}/js/{name}.js" + widget_versions.get(name, "")
                          for name in ("course-data","models","engine","visuals","widgets")),
-                       f"../wooclap/slides-data.js?v={question_data_version}", "../wooclap/slides-wooclap.js?v=1",
+                       f"../wooclap/slides-data.js?v={question_data_version}", f"../wooclap/slides-wooclap.js?v={3 if part == 4 else 1}",
                        "../course-parts.js?v=8", f"{SHARED}/js/deck.js"))
     out.append("</body></html>\n")
     return "\n".join(out)
 
 
 def render_handout(part, title_text, intro, slides):
-    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8"}.get(part, "")]
+    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=4"}.get(part, "")]
     contents = []
     chapters = []
     previous = None
@@ -586,7 +625,7 @@ def render_handout(part, title_text, intro, slides):
                 "elbow-source":"15-elbow-source", "selection-lab":"19-selection-lab",
                 "dendrogram-source":"32-dendrogram-source",
                 "hierarchy-lab":"35-hierarchy-lab", "aligned-lab":"38-aligned-lab",
-                "rotated-lab":"39-rotated-lab", "pca-lab":"43-pca-lab", "scale-source":"46-scale-source",
+                "rotated-lab":"39-rotated-lab",
                 "preprocessing-lab":"48-preprocessing-lab",
             }
             image = (f'<img class="print-plot" src="{SHARED}/_review/{printable[key]}.png" '
@@ -594,6 +633,8 @@ def render_handout(part, title_text, intro, slides):
             if key == "gmm-lab":
                 image = (f'<img class="print-plot" src="{SHARED}/images/gmm-density-contours.png" '
                          'alt="Three fitted Gaussian components, each with three nested density contours">')
+            elif key == "scale-source":
+                image = f'<div class="print-plot">{EXAMPLES_MODULE.preprocessing_original()}</div>'
             body = ('<div class="handout-lab"><button type="button" data-show-lab '
                     f'data-src="index.html?example={key}">Load interactive plot</button> '
                     f'<a href="index.html#/{key}">Open on its slide</a>{image}</div>')
@@ -628,10 +669,12 @@ def render_handout(part, title_text, intro, slides):
         '<header class="handout-hero">',
         f'<p class="chapter-topic">Lecture {part+15} of 20</p><p>{title(part)}</p>',
         f'<h1>{escape(title_text)}</h1><p>{escape(intro)}</p></header>',
-        *chapters, '<section class="chapter"><h2>What to remember</h2><ul>',
-        *(f'<li>{escape(t)}</li>' for t in TAKEAWAYS[part-1]),
-        '</ul></section>', course_links(part, handout=True), '</main></div>',
-        scripts(f"{SHARED}/js/lecture-examples.js" + ("?v=4" if part == 2 else "")), '</body></html>\n',
+        *chapters,
+        *(['<section class="chapter"><h2>What to remember</h2><ul>',
+           *(f'<li>{escape(t)}</li>' for t in TAKEAWAYS[part-1]),
+           '</ul></section>'] if part != 4 else []),
+        course_links(part, handout=True), '</main></div>',
+        scripts(f"{SHARED}/js/lecture-examples.js" + {2: "?v=4", 4: "?v=9", 5: "?v=2"}.get(part, "")), '</body></html>\n',
     ])
 
 
@@ -666,9 +709,10 @@ def records():
                            title=title(part), subtitle=subtitle, topics=topics, intro=intro,
                            takeaways=TAKEAWAYS[part-1], source_slides=[s['key'] for s in slides], recap=[],
                            questions=[q for q in QUESTION_PARTS[part-1] if q not in DECK_QUESTION_EXCLUSIONS.get(part, ())],
-                           slides=len(slides)+3+(part!=2)+(part==5),
-                           chapters=len(slides)+1+(part==5),
-                           labs=sum(s["key"] == "gaussian" or s["extra"].startswith(("@", "%"))
+                           slides=len(slides)+2+(part!=2)+(part!=4)+(part==5),
+                           chapters=len(slides)+(part!=4)+(part==5),
+                           labs=sum(s["key"] in {"gaussian", "eigen-recap", "projected-mean-visual"} or s["extra"].startswith(("@", "%"))
+                                    or s["extra"].startswith(("!pca-feature-space-", "!pca-digits-"))
                                     or (s["extra"].startswith("!") and s["extra"][1:] in INTERACTIVE_VISUALS)
                                     for s in slides)))
     return result

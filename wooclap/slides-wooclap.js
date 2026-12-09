@@ -41,6 +41,13 @@
     const preview = make('div', 'wc-preview');
     const heading = make('h2', 'wc-stem', question.stem);
     preview.append(heading);
+    if (question.illustration) {
+      preview.classList.add('wc-preview-illustrated');
+      const illustration = make('img', 'wc-illustration');
+      illustration.src = question.illustration.src;
+      illustration.alt = question.illustration.alt;
+      preview.append(illustration);
+    }
     if (question.choices?.length) {
       const choices = make('ol', 'wc-choices');
       question.choices.forEach((choice, index) => {
@@ -68,7 +75,14 @@
     const next = make('button', 'wc-button', 'Continue lecture →');
     next.type = 'button';
     next.addEventListener('click', () => Reveal.next());
-    actions.append(open, external, next);
+    if (question.src) {
+      actions.append(open, external);
+    } else {
+      external.textContent = 'Open event in Wooclap ↗';
+      external.href = `https://app.wooclap.com/events/${lecture.eventCode}/live-session`;
+      actions.append(external);
+    }
+    actions.append(next);
     const join = make('div', 'wc-join');
     join.append(make('span', 'wc-time', `Suggested time: ${Math.round(question.seconds / 30) / 2} min`));
     const joinLink = make('a', '', `Join at wooclap.com · ${lecture.eventCode}`);
@@ -77,7 +91,9 @@
     joinLink.rel = 'noopener noreferrer';
     join.append(joinLink);
     toolbar.append(actions, join);
-    const help = make('p', 'wc-help', 'Open the live question to present and collect responses. If sign-in or embedding is blocked, use “Open in Wooclap”.');
+    const help = make('p', 'wc-help', question.src
+      ? 'Open the live question to present and collect responses. If sign-in or embedding is blocked, use “Open in Wooclap”.'
+      : `In the event, select ${question.id} to present this question.`);
     const reset = () => {
       live.replaceChildren();
       live.hidden = true;

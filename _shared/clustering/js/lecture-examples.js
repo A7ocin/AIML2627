@@ -74,12 +74,355 @@
     toolbar.hidden = false;
   }
 
-  for (const example of document.querySelectorAll('.lesson-example:not([data-gmm-demo], [data-voronoi], [data-gaussian-density-demo])')) {
+  function drawFlower(preview, [stem, length, width, red, green, blue]) {
+    const soil = 278;
+    const center = 229 - 2.1 * stem;
+    const tip = 24 + 6.1 * length;
+    const halfWidth = 5 + 3.1 * width;
+
+    const color = [red, green, blue];
+    const blend = (target, amount) => 'rgb(' +
+      color.map(channel => Math.round(channel + (target - channel) * amount)).join(',') + ')';
+    const stemColor = preview.id + '-stem';
+    const petalColor = preview.id + '-petal';
+    const pollenColor = preview.id + '-pollen';
+
+    const leaves = [[-1, .62], [1, .38]].map(([side, fraction]) => {
+      const y = center + (soil - center) * fraction;
+      return '<g transform="translate(145 ' + y + ') scale(' + side + ' 1)">' +
+        '<path d="M0 0Q18 -34 61 -25Q35 3 0 0Z" fill="' + (side < 0 ? '#3d865f' : '#599873') + '"/>' +
+        '<path d="M0 0Q26 -14 52 -23" fill="none" stroke="#9fca90" stroke-width="1.2"/></g>';
+    }).join('');
+
+    const outline = 'M0 -4 C' + [-halfWidth*.6,-tip*.26,-halfWidth*1.45,-tip*.76,-halfWidth*.62,-tip*.91].join(' ') +
+      ' Q' + [-halfWidth*.1,-tip*1.09,halfWidth*.52,-tip*.94].join(' ') +
+      ' C' + [halfWidth*1.45,-tip*.77,halfWidth*.82,-tip*.38,0,-4].join(' ') + 'Z';
+    const petals = Array.from({length: 7}, (_, i) =>
+      '<g transform="rotate(' + 360*i/7 + ')">' +
+      '<path d="' + outline + '" fill="url(#' + petalColor + ')" stroke="' + blend(255, .43) + '" stroke-width="1.15"/>' +
+      '<path d="M0 -12Q' + [halfWidth*.18,-tip*.56,0,-tip*.83].join(' ') + '" fill="none" stroke="' +
+      blend(255, .25) + '" stroke-width=".9"/></g>').join('');
+    const pollen = Array.from({length: 13}, (_, i) => {
+      const angle = i * 2.39996;
+      const radius = 3.05 * Math.sqrt(i);
+      return '<circle cx="' + radius*Math.cos(angle) + '" cy="' + radius*Math.sin(angle) +
+        '" r="1.2" fill="#ffe4a0"/>';
+    }).join('');
+
+    preview.innerHTML =
+      '<defs><linearGradient id="' + stemColor + '" gradientUnits="userSpaceOnUse" x1="126" x2="158" y1="0" y2="0">' +
+      '<stop stop-color="#2e6750"/><stop offset="1" stop-color="#9cc989"/></linearGradient>' +
+      '<linearGradient id="' + petalColor + '" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="' + -tip + '">' +
+      '<stop stop-color="' + blend(0, .4) + '"/><stop offset=".51" stop-color="' + blend(255, 0) +
+      '"/><stop offset="1" stop-color="' + blend(255, .36) + '"/></linearGradient>' +
+      '<radialGradient id="' + pollenColor + '" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="14" fx="-4" fy="-5">' +
+      '<stop stop-color="#ffdf91"/><stop offset="1" stop-color="#b36e38"/></radialGradient></defs>' +
+      '<ellipse cx="145" cy="' + (soil+2) + '" rx="48" ry="7" fill="#172b2b"/>' +
+      '<path d="M143 ' + soil + 'C127 ' + (soil-34) + ' 157 ' + (center+40) + ' 151 ' + center +
+      '" fill="none" stroke="url(#' + stemColor + ')" stroke-width="5" stroke-linecap="round"/>' + leaves +
+      '<g transform="translate(151 ' + center + ')">' + petals +
+      '<circle r="14" fill="url(#' + pollenColor + ')"/>' + pollen + '</g>' +
+      '<path d="M37 ' + soil + 'V' + center + 'M32 ' + soil + 'h11M32 ' + center +
+      'h11" fill="none" stroke="#81b6a3" stroke-width=".9"/>' +
+      '<text transform="translate(26 ' + (soil+center)/2 + ') rotate(-90)" text-anchor="middle" fill="#c9e2d9" ' +
+      'font-family="Segoe UI, sans-serif" font-size="12">' + stem + ' cm</text>';
+  }
+
+  const flowerDemos = Array.from(document.querySelectorAll('[data-feature-space]'), demo => ({
+    demo,
+    dimensions: Number(demo.dataset.featureSpace),
+    coordinates: Array.from(demo.querySelectorAll('[data-feature-coordinate]')),
+    angle: demo.querySelector('[data-feature-angle]'),
+    plot: demo.querySelector('.feature-plot'),
+    preview: demo.querySelector('.feature-flower'),
+    swatch: demo.querySelector('.feature-swatch'),
+    vector: demo.querySelector('.feature-readout'),
+  }));
+  const flowerValues = flowerDemos[0]?.coordinates.map(input => Number(input.defaultValue));
+
+  function renderFlowerFeatures({dimensions, coordinates, angle, plot, preview, swatch, vector}) {
+    const recorded = flowerValues.slice(0, dimensions);
+    const maximums = coordinates.slice(0, dimensions).map(input => Number(input.max));
+    const axisNames = coordinates.map(input => input.dataset.axis);
+    const rgb = 'rgb(' + flowerValues.slice(3).join(', ') + ')';
+    coordinates.forEach((input, i) => {
+      input.value = flowerValues[i];
+      input.parentElement.querySelector('output').textContent = input.value;
+    });
+    swatch.firstElementChild.style.backgroundColor = rgb;
+    swatch.querySelector('output').textContent = rgb.toUpperCase();
+    preview.setAttribute('aria-label', 'Flower with ' + coordinates.map((input, i) =>
+      input.dataset.name.toLowerCase() + ' ' + flowerValues[i] + ' ' + input.dataset.unit).join(', '));
+    drawFlower(preview, flowerValues);
+    vector.textContent = '(' + recorded.join(', ') + ')';
+    plot.setAttribute('aria-label', 'Recorded flower coordinates. ' + coordinates.slice(0, dimensions).map((input, i) =>
+      input.dataset.name + ' ' + recorded[i] + ' ' + input.dataset.unit).join(', '));
+
+    const line = (points, kind) => '<polyline class="' + kind + '" points="' +
+      points.map(point => point.map(n => n.toFixed(2)).join(',')).join(' ') + '"/>';
+    const words = ([x, y], label, anchor = 'middle') =>
+      '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '">' + label + '</text>';
+    const dot = ([x, y], kind, size) =>
+      '<circle cx="' + x + '" cy="' + y + '" r="' + size + '" class="' + kind + '"/>';
+
+    if (dimensions === 6) {
+      // Parallel coordinates let each measurement keep its own units.
+      const ends = maximums.map((_, i) => 50 + 80 * i);
+      const positions = recorded.map((value, i) => [ends[i], 237 - 181 * value / maximums[i]]);
+      plot.innerHTML = ends.map((x, i) =>
+        line([[x, 56], [x, 237]], 'feature-axis') +
+        words([x, 37], maximums[i]) + words([x, 257], '0') +
+        words([x, 282], axisNames[i])).join('') +
+        line(positions, 'feature-profile') + positions.map(point => dot(point, 'feature-selected', 5.5)).join('');
+      return;
+    }
+
+    if (angle) angle.parentElement.querySelector('output').textContent = angle.value + '°';
+    const radians = (angle ? Number(angle.value) : 0) * Math.PI / 180;
+    const origin = angle ? [225, 167] : [63, dimensions === 1 ? 145 : 237];
+    const directions = angle
+      ? [[3.65 * Math.cos(radians), 1.53 * Math.sin(radians)], [-18 * Math.sin(radians), 8 * Math.cos(radians)], [0, -25]]
+      : [[6.2, 0], [0, -21]];
+    const project = coords => coords.reduce(([x, y], value, i) =>
+      [x + value * directions[i][0], y + value * directions[i][1]], origin);
+    const axisPosition = (axis, value) => project(maximums.map((_, i) => i === axis ? value : 0));
+
+    const ticks = [[15, 30, 45, 60], [3, 6, 9], [1, 3, 5]];
+    const axes = maximums.map((max, i) => {
+      const [x, y] = axisPosition(i, max);
+      const axisLabel = angle ? [[x + 5, y + 24], [x - 6, y + 24], [x, y - 20]][i]
+        : [[260, dimensions === 1 ? 199 : 286], [86, 28]][i];
+      const offset = (angle ? [[12, -9], [-15, -7], [19, 4]] : [[0, 22], [-19, 4]])[i];
+      const markers = ticks[i].map(value => {
+        const [tx, ty] = axisPosition(i, value);
+        return dot([tx, ty], 'feature-tick', 2.8) + words([tx + offset[0], ty + offset[1]], value);
+      }).join('');
+      return line([origin, [x, y]], 'feature-axis') + markers +
+        words(axisLabel, coordinates[i].dataset.name + ' (cm)');
+    }).join('');
+
+    const [stem, length] = recorded;
+    const base = project([stem, length, 0].slice(0, dimensions));
+    const guides = dimensions < 2 ? '' : line(
+      [axisPosition(0, stem), base, axisPosition(1, length)], 'feature-guide');
+    const widthGuide = angle ? line([base, project(recorded)], 'feature-guide') : '';
+    plot.innerHTML = axes + guides + widthGuide + dot(project(recorded), 'feature-selected', 7);
+  }
+
+  for (const flower of flowerDemos) {
+    flower.coordinates.forEach((input, i) => input.addEventListener('input', () => {
+      flowerValues[i] = Number(input.value);
+      flowerDemos.forEach(renderFlowerFeatures);
+    }));
+    flower.angle?.addEventListener('input', () => renderFlowerFeatures(flower));
+    flower.demo.querySelector('[data-feature-reset]').addEventListener('click', () => {
+      flower.coordinates.forEach((input, i) => { flowerValues[i] = Number(input.defaultValue); });
+      if (flower.angle) flower.angle.value = flower.angle.defaultValue;
+      flowerDemos.forEach(renderFlowerFeatures);
+    });
+    renderFlowerFeatures(flower);
+  }
+
+  function paintDigit(canvas, values, label) {
+    Array.from(canvas.children).forEach((pixel, index) => {
+      const gray = Math.round(255 * Math.max(0, Math.min(16, values[index])) / 16);
+      pixel.setAttribute('fill', 'rgb(' + gray + ',' + gray + ',' + gray + ')');
+    });
+    canvas.setAttribute('aria-label', label);
+  }
+
+  for (const demo of document.querySelectorAll('[data-digit-compression]')) {
+    const data = JSON.parse(demo.querySelector('script').textContent);
+    const digit = demo.querySelector('[data-digit-choice]');
+    const slider = demo.querySelector('[data-digit-components]');
+    const original = demo.querySelector('[data-digit-original]');
+    const reconstructed = demo.querySelector('[data-digit-reconstructed]');
+    const count = demo.querySelector('[data-digit-count]');
+    const variance = demo.querySelector('[data-digit-variance]');
+    const error = demo.querySelector('[data-digit-error]');
+
+    function draw() {
+      const k = data.components[Number(slider.value)];
+      const current = data.reconstructions[k];
+      const index = Number(digit.value);
+      paintDigit(original, data.originals[index], 'Original handwritten digit ' + digit.value);
+      paintDigit(reconstructed, current.images[index], 'Digit ' + digit.value + ' reconstructed from ' + k + ' components');
+      count.value = k;
+      slider.setAttribute('aria-valuetext', k + ' components');
+      variance.textContent = current.variance.toFixed(1) + '%';
+      error.textContent = current.rmse[index].toFixed(2);
+    }
+
+    digit.addEventListener('change', draw);
+    slider.addEventListener('input', draw);
+    draw();
+  }
+
+  for (const demo of document.querySelectorAll('[data-digit-embedding]')) {
+    const data = JSON.parse(demo.querySelector('script').textContent);
+    const digit = demo.querySelector('[data-digit-choice]');
+    const settings = demo.querySelector('[data-tsne-setting]');
+    const original = demo.querySelector('[data-digit-original]');
+    const panels = Array.from(demo.querySelectorAll('[data-embedding]'));
+    const mapColors = Array.from(demo.querySelectorAll('.pca-embedding-legend i'), node => node.style.backgroundColor);
+
+    function drawPlot(svg, key, selected, neighbors) {
+      const coordinates = data.embeddings[key];
+      const columns = [coordinates.map(point => point[0]), coordinates.map(point => point[1])];
+      const mins = columns.map(values => Math.min(...values));
+      const maxs = columns.map(values => Math.max(...values));
+      // One aspect ratio per map. PCA coordinates and t-SNE coordinates use different units.
+      const scale = Math.min(375 / (maxs[0] - mins[0]), 225 / (maxs[1] - mins[1]));
+      const mapped = coordinates.map(([x, y]) => [
+        215 + (x - (mins[0] + maxs[0]) / 2) * scale,
+        125 - (y - (mins[1] + maxs[1]) / 2) * scale
+      ]);
+      const [cx, cy] = mapped[selected];
+      const distance2 = ([x, y]) => (x - cx) ** 2 + (y - cy) ** 2;
+      const nearest = mapped.map((point, index) => [distance2(point), index])
+        .filter(([, index]) => index !== selected)
+        .sort(([a],[b]) => a - b).slice(0, 5).map(([, index]) => index);
+      const overlap = neighbors.filter(index => nearest.includes(index)).length;
+      const axes = key === 'PCA'
+        ? ['PC1 · ' + data.pcaAxes[0] + '% variance', 'PC2 · ' + data.pcaAxes[1] + '%']
+        : ['Map coordinate 1','Map coordinate 2'];
+      const mesh = '<path class="pca-map-grid" d="M22 62H408 M22 123H408 M22 184H408 M110 12V248 M215 12V248 M320 12V248"/>'
+        + '<path class="concept-axis" d="M22 248H408 M22 248V12"/>'
+        + '<text class="concept-hint" x="215" y="273" text-anchor="middle">' + axes[0] + '</text>'
+        + '<text class="concept-hint" x="32" y="24">' + axes[1] + '</text>';
+      const points = mapped.map(([x,y], i) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1)
+        + '" r="2.55" fill="' + mapColors[data.labels[i]] + '" opacity=".69"/>').join('');
+      const links = neighbors.map(i => {
+        const [x,y] = mapped[i];
+        return '<path class="pca-map-neighbor" d="M' + cx + ' ' + cy + 'L' + x + ' ' + y + '"/>'
+          + '<circle class="pca-map-neighbor-end" cx="' + x + '" cy="' + y + '" r="4.3"/>';
+      }).join('');
+      svg.innerHTML = mesh + points + links + '<circle class="pca-map-focus" cx="' + cx + '" cy="' + cy + '" r="8"/>';
+      svg.setAttribute('aria-label', (key === 'PCA' ? 'PCA' : 't-SNE') + ' map. ' + overlap
+        + ' of the five closest original neighbors are also among the five closest on this map.');
+      svg.parentElement.querySelector('[data-retained-neighbors]').value = overlap + ' / 5 nearest neighbors kept';
+    }
+
+    function draw() {
+      const index = Number(digit.value);
+      const selected = data.selected[index];
+      const neighbors = data.originalNeighbors[index];
+      paintDigit(original, data.originals[index], 'Selected handwritten digit ' + index);
+      panels.forEach(svg => drawPlot(svg, svg.dataset.embedding === 'PCA' ? 'PCA' : settings.value, selected, neighbors));
+    }
+
+    digit.addEventListener('change', draw);
+    settings.addEventListener('change', draw);
+    draw();
+  }
+
+  for (const sequence of document.querySelectorAll('[data-pca-sequence]')) {
+    const captions = Array.from(sequence.querySelectorAll('[data-pca-stage-text]'));
+    const play = sequence.querySelector('[data-pca-play]');
+    const back = sequence.querySelector('[data-pca-back]');
+    const next = sequence.querySelector('[data-pca-next]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const intervals = [0, 1150, 1300, 1900];
+    let timer;
+    let stage = captions.length;
+
+    function show(step) {
+      stage = step;
+      sequence.dataset.stage = step;
+      captions.forEach((caption, i) => { caption.hidden = i !== step - 1; });
+      back.disabled = step === 1;
+      next.disabled = step === captions.length;
+    }
+
+    function pause() {
+      window.clearTimeout(timer);
+      timer = undefined;
+      play.textContent = stage === captions.length ? 'Replay animation' : 'Play animation';
+    }
+
+    function advance() {
+      if (stage === captions.length) {
+        pause();
+        return;
+      }
+      timer = window.setTimeout(() => {
+        show(stage + 1);
+        advance();
+      }, intervals[stage]);
+    }
+
+    function restart() {
+      pause();
+      // Reapply the first stage even when replaying it from a paused state.
+      sequence.removeAttribute('data-stage');
+      sequence.getBoundingClientRect();
+      show(1);
+      play.textContent = 'Pause animation';
+      advance();
+    }
+
+    play.addEventListener('click', () => { if (timer) pause(); else restart(); });
+    back.addEventListener('click', () => { pause(); show(stage - 1); });
+    next.addEventListener('click', () => { pause(); show(stage + 1); });
+    const deck = window.Reveal;
+    if (deck && sequence.closest('.reveal')) {
+      const currentSlide = sequence.closest('section');
+      function onSlide(event) {
+        pause();
+        if (event.currentSlide !== currentSlide) return;
+        if (reducedMotion.matches) show(1);
+        else restart();
+      }
+      deck.on('ready', onSlide);
+      deck.on('slidechanged', onSlide);
+    }
+  }
+
+  for (const demo of document.querySelectorAll('[data-eigen-demo]')) {
+    const toolbar = demo.querySelector('.eigen-toolbar');
+    const vectorSelection = toolbar.querySelector('fieldset');
+    const apply = demo.querySelector('[data-eigen-apply]');
+    const derive = demo.querySelector('[data-eigen-derive]');
+    const showDerivationLabel = derive.textContent;
+    const derivation = demo.querySelector('.eigen-derivation');
+    const plotPanels = demo.querySelector('.eigen-panels');
+    const panels = Array.from(demo.querySelectorAll('[data-eigen-case]'));
+
+    function render() {
+      const selected = toolbar.querySelector('input:checked').value;
+      const applied = apply.getAttribute('aria-pressed') === 'true';
+      demo.toggleAttribute('data-eigen-applied', applied);
+      panels.forEach(panel => {
+        panel.hidden = panel.dataset.eigenCase !== selected;
+        panel.querySelector('[data-eigen-result]').hidden = !applied;
+        const label = applied ? panel.dataset.eigenAfterLabel : panel.dataset.eigenBeforeLabel;
+        panel.querySelector('svg').setAttribute('aria-label', label);
+      });
+    }
+
+    toolbar.addEventListener('change', render);
+    apply.addEventListener('click', () => {
+      apply.setAttribute('aria-pressed', String(apply.getAttribute('aria-pressed') === 'false'));
+      render();
+    });
+    derive.addEventListener('click', () => {
+      const showDerivation = derivation.hidden;
+      derivation.hidden = !showDerivation;
+      plotPanels.hidden = showDerivation;
+      vectorSelection.disabled = showDerivation;
+      apply.disabled = showDerivation;
+      derive.setAttribute('aria-expanded', String(showDerivation));
+      derive.textContent = showDerivation ? 'Back to the plot' : showDerivationLabel;
+    });
+  }
+
+  for (const example of document.querySelectorAll('.lesson-example:not([data-feature-space], [data-gmm-demo], [data-voronoi], [data-gaussian-density-demo])')) {
     const control = example.querySelector('[data-choice]');
     const output = example.querySelector('[data-choice-output]');
     const previous = example.querySelector('[data-prev]');
     const next = example.querySelector('[data-next]');
     const views = Array.from(example.querySelectorAll('[data-view]'));
+    const presets = Array.from(example.querySelectorAll('[data-choice-index]'));
 
     function show(index) {
       control.value = index;
@@ -90,12 +433,14 @@
       }
       previous.disabled = index === 0;
       next.disabled = index === views.length - 1;
+      presets.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.choiceIndex) === index)));
     }
 
     control.addEventListener('input', () => show(Number(control.value)));
     previous.addEventListener('click', () => show(Number(control.value) - 1));
     next.addEventListener('click', () => show(Number(control.value) + 1));
-    show(0);
+    presets.forEach(button => button.addEventListener('click', () => show(Number(button.dataset.choiceIndex))));
+    show(Number(example.dataset.initial || 0));
   }
 
   for (const demo of document.querySelectorAll('[data-voronoi]')) {

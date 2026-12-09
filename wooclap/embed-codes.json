@@ -477,6 +477,26 @@
           "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b7b\" width=\"100%\"></iframe>"
         },
         {
+          "id": "L07-C12",
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b167ba54a78d3e682bb5203",
+          "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6b167ba54a78d3e682bb5203\" width=\"100%\"></iframe>"
+        },
+        {
+          "id": "L07-C13",
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b167ba7bff3e70f945d6620",
+          "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6b167ba7bff3e70f945d6620\" width=\"100%\"></iframe>"
+        },
+        {
+          "id": "L07-C11",
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b16736fbff3e70f945516ac",
+          "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6b16736fbff3e70f945516ac\" width=\"100%\"></iframe>"
+        },
+        {
+          "id": "L07-C14",
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b167ba82a59029604cad8b0",
+          "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6b167ba82a59029604cad8b0\" width=\"100%\"></iframe>"
+        },
+        {
           "id": "L07-C08",
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b80",
           "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6aa8feeaee75ef7f05b43b80\" width=\"100%\"></iframe>"
@@ -505,6 +525,21 @@
           "id": "L07-O03",
           "src": "https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa121",
           "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6aa90192a9ab4759acaaa121\" width=\"100%\"></iframe>"
+        },
+        {
+          "id": "L07-C15",
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b16e600fcee596e06abeb1f",
+          "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6b16e600fcee596e06abeb1f\" width=\"100%\"></iframe>"
+        },
+        {
+          "id": "L07-C16",
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b16e6243a3770db03a714b2",
+          "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6b16e6243a3770db03a714b2\" width=\"100%\"></iframe>"
+        },
+        {
+          "id": "L07-C17",
+          "src": "https://app.wooclap.com/events/IZOXLUG/questions/6b17c8474de45b78ce1b683c",
+          "embed": "<iframe allowfullscreen frameborder=\"0\" height=\"100%\" mozallowfullscreen style=\"min-width: 500px; min-height: 355px\" src=\"https://app.wooclap.com/events/IZOXLUG/questions/6b17c8474de45b78ce1b683c\" width=\"100%\"></iframe>"
         }
       ]
     }
