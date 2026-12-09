@@ -32,30 +32,50 @@
       document.body.append(nav);
     }
 
-    // One navigation step per wheel gesture, including Reveal fragments.
-    // Keep zoom, form controls, scrollable panels and interactive plots native.
-    let lastWheel = -Infinity, lastStep = -Infinity, accumulated = 0, stepped = false;
+    // A scroll sequence keeps navigating if a new slide puts a plot under the pointer.
+    // Moving or clicking the pointer gives interactive content its usual wheel behavior.
+    const nativeWheelTargets = [
+      'input', 'select', 'textarea', '[contenteditable="true"]', 'iframe', 'video', '.video-card',
+      '.search-demo', '.cp-widget', '.ml-widget', '.rg-widget', '.js-plotly-plot', '.wc-live', '[data-no-slide-wheel]',
+    ].join(', ');
+    let wheelAnchor = null;
+    let lastWheel = -Infinity, accumulated = 0, stepped = false;
+    const atAnchor = event => wheelAnchor?.x === event.clientX && wheelAnchor.y === event.clientY;
+    document.addEventListener('pointermove', event => {
+      if (!atAnchor(event)) wheelAnchor = null;
+    }, { passive: true });
+    document.addEventListener('pointerdown', () => { wheelAnchor = null; }, { capture: true, passive: true });
+
     document.addEventListener('wheel', event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
           Reveal.isOverview() || Reveal.isPaused() || document.querySelector('dialog[open]') ||
-          Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      if (event.target.closest('input, select, textarea, [contenteditable="true"], iframe, video, .video-card, .search-demo, .cp-widget, .ml-widget, .rg-widget, .js-plotly-plot, .wc-live, [data-no-slide-wheel]')) return;
-      for (let node = event.target; node && node !== document.body; node = node.parentElement) {
-        if (node.scrollHeight > node.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return;
+          Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !(event.target instanceof Element)) return;
+
+      if (!atAnchor(event)) {
+        wheelAnchor = null;
+        if (event.target.closest(nativeWheelTargets)) return;
+        for (let node = event.target; node && node !== document.body; node = node.parentElement) {
+          if (node.scrollHeight > node.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return;
+        }
       }
+
+      // Intercept the deck's gestures before a newly exposed plot can consume them.
       event.preventDefault();
+      event.stopPropagation();
       const now = performance.now();
-      if (now - lastWheel > 180) { accumulated = 0; stepped = false; }
+      if (now - lastWheel > 140) { accumulated = 0; stepped = false; }
       lastWheel = now;
       if (stepped) return;
+
       const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
       if (Math.sign(delta) !== Math.sign(accumulated)) accumulated = 0;
       accumulated += delta;
-      if (Math.abs(accumulated) < 36 || now - lastStep < 450) return;
-      if (accumulated > 0) Reveal.next(); else Reveal.prev();
-      lastStep = now;
+      if (Math.abs(accumulated) < 36) return;
+
+      wheelAnchor = { x: event.clientX, y: event.clientY };
       stepped = true;
-    }, { passive:false });
+      if (accumulated > 0) Reveal.next(); else Reveal.prev();
+    }, { capture: true, passive: false });
   };
 
   // Keep the lesson tag synced with the lecture label.
