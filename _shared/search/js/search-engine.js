@@ -19,7 +19,7 @@
       (n.children||[]).forEach(c=>visit(c,n.name,depth+1));
     }
     visit(tree);
-    return {nodes,edges,start:tree.name,goals:['S'],name:'Course tree'};
+    return {nodes,edges,start:tree.name,goals:['S'],name:'Example tree'};
   }
   function routeGraph() {
     return fromTree({name:'A',cost:4,children:[

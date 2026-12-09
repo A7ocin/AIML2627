@@ -324,6 +324,47 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   line-height: 1.4;
   margin: 0;
 }
+.whitening-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5em;
+}
+.whitening-answers button {
+  min-height: 2.45em;
+  padding: .35em .6em;
+  border: 1px solid var(--example-edge);
+  border-radius: 9px;
+  background: var(--example-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.whitening-answers button:hover { border-color: #80a8ce; }
+.whitening-answers button:focus-visible { outline: 2px solid #ffc988; outline-offset: 3px; }
+.whitening-answers button[data-result="correct"] {
+  border-color: #58c58b;
+  background: #185439;
+  color: #ebfff3;
+}
+.whitening-answers button[data-result="incorrect"] {
+  border-color: #de848c;
+  background: #732f3a;
+  color: #fff3f4;
+}
+.whitening-feedback {
+  min-height: 1.5em;
+  margin-top: .55em;
+  color: var(--example-muted);
+  font-size: .88em;
+}
+@media (max-width: 640px) {
+  .clustering-handout [data-example="whiten"] .example-panel.with-visual { grid-template-columns: minmax(0, 1fr); }
+}
+[data-example="whitening-stages"] .example-copy .lesson-formula { margin-top: .65em; padding: .5em .35em; }
+.reveal [data-example="whitening-stages"] .example-copy .lesson-formula { font-size: 1.45em; }
+.whitening-active { color: #79ead5; }
+.clustering-handout .whitening-active { color: #146d62; }
 .example-panel.proof-panel { grid-template-columns: minmax(0,.7fr) minmax(0,1.3fr); }
 .reveal .proof-panel .lesson-formula { font-size: 29px; padding: 22px 16px; }
 .weighted-reference {
@@ -1352,9 +1393,49 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   color: #e2edf8;
 }
 .preprocess-original .concept-plot { max-height: 430px; }
+.preprocess-original {
+  --example-edge: #344962;
+  --example-surface: #182637;
+}
+.preprocess-original .example-toolbar { padding: .3em .65em; font-size: .73em; }
+[data-preprocess-aspect="fit"] [data-aspect-plot="equal"],
+[data-preprocess-aspect="equal"] [data-aspect-plot="fit"] { display: none; }
+.preprocess-aspect-button[aria-pressed="true"] { border-color: #69dec9; color: #a7f4e4; background: #19333a; }
+.clustering-handout .preprocess-aspect-button[aria-pressed="true"] { color: #07695e; background: #ddf2eb; }
+.preprocess-center-line { fill: none; stroke: #79ead5; stroke-width: 1.5; stroke-dasharray: 4 4; }
 .preprocess-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75em; }
 .preprocess-pair figcaption { padding: .48em .4em .28em; text-align: center; font-weight: 650; }
 .preprocess-pair .concept-plot { max-height: 345px; }
+.preprocessing-pca-comparison .preprocess-pair { padding: .6em; }
+.preprocessing-pca-comparison .preprocess-pair .concept-plot { max-height: 305px; }
+.preprocessing-pca-comparison figcaption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25em .6em;
+  padding-inline: .7em;
+  text-align: left;
+}
+.preprocessing-pca-comparison figcaption span { color: #a4eadb; font-variant-numeric: tabular-nums; }
+.preprocessing-pca-comparison .preprocess-center-line { stroke-width: 2; stroke-dasharray: 6 4; }
+.preprocessing-pca-comparison .pca-match { fill: #ffad76; stroke: #101924; stroke-width: 2; }
+.neighbor-comparison .concept-plot { max-height: 275px; }
+.neighbor-comparison .neighbor-color-0 { color: #88b7ff; }
+.neighbor-comparison .neighbor-color-1 { color: #ffad76; }
+.neighbor-comparison .neighbor-link { fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 4 4; }
+.neighbor-comparison .neighbor-link.is-nearest { stroke-width: 3; stroke-dasharray: none; }
+.neighbor-distances {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .32em .8em;
+  padding: .5em;
+  border-top: 1px solid #344962;
+  font-size: .82em;
+  font-variant-numeric: tabular-nums;
+}
+.neighbor-distances span { padding: .17em .44em; }
+.neighbor-distances .is-nearest { border-radius: 6px; background: #243444; }
 .preprocess-observations { fill: none; stroke: #b7c7da; stroke-width: 3.25; stroke-linecap: round; opacity: .62; }
 .preprocess-marker { fill: #62ddc8; stroke: #101924; stroke-width: 1.65; }
 .concept-plot .preprocess-marker-label { fill: #9af4e4; font-weight: 700; }
@@ -1368,6 +1449,52 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 .example-panel:has(> .preprocess-pair) .example-copy h3 { margin-bottom: .12em; }
 @media (max-width: 580px) {
   .clustering-handout .preprocess-pair { grid-template-columns: minmax(0, 1fr); }
+}
+:is(#standardization, #whitening, #chapter-standardization, #chapter-whitening) .lesson-formula mtr + mtr > mtd {
+  padding-block-start: .55em;
+}
+.pca-media-demo {
+  --example-edge: #344962;
+  --example-surface: #182637;
+  overflow: hidden;
+  color: #e2edf8;
+  background: #101924;
+  border: 1px solid var(--example-edge);
+  border-radius: 12px;
+  font-size: .74em;
+}
+.pca-media-demo .example-toolbar { flex-wrap: wrap; padding: .45em .75em; }
+.pca-media-demo .example-toolbar :is(select, button) { color: #e2edf8; }
+.pca-media-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55em; padding: .6em .7em; }
+.pca-media-panels figure { min-width: 0; margin: 0; border: 1px solid #344962; border-radius: 9px; overflow: hidden; }
+.pca-media-panels figcaption { padding: .4em; text-align: center; font-weight: 650; }
+.pca-media-panels canvas { display: block; width: 100%; max-height: 320px; object-fit: contain; background: #0c141f; }
+:is(.pca-whitening-mesh, [data-preprocessing-media="cloud"]) canvas { max-height: 398px; }
+.pca-whitening-mesh figcaption span { display: block; color: #a4eadb; font-size: .88em; font-weight: 500; }
+:is(.reveal .slides > section.clustering-slide, .clustering-handout .chapter).course-close { text-align: center; }
+.reveal .course-close .kicker { display: none; }
+.reveal .course-close .slide-body { align-items: center; }
+.reveal .course-close h2 { font-size: 77px; max-width: 24ch; text-wrap: balance; }
+.reveal .course-close .lesson-lead { color: #a4eadb; }
+.pca-media-demo .pca-media-panels p, .reveal .pca-media-demo .pca-media-panels p,
+.pca-media-demo .pca-media-detail, .reveal .pca-media-demo .pca-media-detail {
+  margin: 0;
+  color: #b7cde0;
+  padding: .36em .65em;
+  font-size: .84em;
+  line-height: 1.44;
+}
+.pca-media-demo .pca-media-detail { border-top: 1px solid #344962; }
+.pca-media-demo .pca-media-panels .lesson-formula { padding: .22em; background: #101924; }
+.pca-whitening-mesh .pca-media-panels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pca-whitening-mesh .pca-media-panels [data-whitening-stats] { text-align: center; }
+.pca-whitening-mesh [data-awaiting-stage] { opacity: .44; }
+.pca-whitening-mesh [data-awaiting-stage] [data-whitening-stats] { visibility: hidden; }
+@media (max-width: 760px) {
+  .clustering-handout .pca-whitening-mesh .pca-media-panels { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .clustering-handout .pca-media-panels { grid-template-columns: minmax(0, 1fr); }
 }
 .concept-stroke-0 { stroke: #88b7ff; }
 .concept-stroke-1 { stroke: #ffad76; }
@@ -2120,6 +2247,20 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 .pca-application-overview .concept-plot, .pca-application-overview .digit-thumb { aspect-ratio: 1.77; }
 .digit-thumb { display: grid; place-items: center; background: #101924; }
 .digit-thumb > svg { width: 31%; }
+.pca-visual-frame { box-sizing: border-box; width: 100%; aspect-ratio: 1.77; }
+.pca-visual-frame > .concept-plot { height: 100%; max-height: none; }
+.pca-visual-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  padding: .6em;
+  gap: .45em;
+  background: #101924;
+  text-align: center;
+}
+.pca-visual-scores div { display: grid; padding: .45em .2em; gap: .25em; background: #182637; border-radius: 6px; }
+.pca-visual-scores span { color: #b6cadd; font-size: .71em; }
+.pca-visual-scores strong { color: #8af1dc; font-size: 1.2em; }
 .digit-pixels { display: block; shape-rendering: crispEdges; border: 1px solid #53667c; }
 .pca-digit-demo { color: #e5eef8; background: #111b29; border: 1px solid #364a62; border-radius: 12px; overflow: hidden; }
 .pca-digit-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .3em 1.25em; padding: .38em .64em; background: #1b2b3c; font-size: .73em; }
@@ -2128,9 +2269,10 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 .pca-digit-toolbar select { background: #101924; color: #e5eef8; border: 1px solid #59718b; border-radius: 5px; padding: .25em .42em; font: inherit; }
 .pca-digit-toolbar input { accent-color: #69dfcd; }
 .pca-digit-toolbar output { min-width: 1.8em; text-align: center; color: #8af1dc; font-weight: 650; }
-.pca-digit-compression-grid { display: grid; grid-template-columns: 1fr 1fr 1.16fr; align-items: center; gap: .6em; padding: .58em .65em; }
+.pca-digit-compression-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.16fr); align-items: center; gap: .6em; padding: .58em .65em; }
 :is(.reveal,.clustering-handout) .pca-digit-demo figure { margin: 0; }
 .pca-digit-compression-grid figure { display: grid; justify-items: center; gap: .45em; }
+.pca-digit-compression-grid figcaption { text-align: center; }
 .pca-digit-compression-grid .digit-pixels { width: min(79%, 9em); }
 .pca-digit-demo figcaption, .pca-digit-stats span { color: #c3d4e7; font-size: .7em; line-height: 1.3; }
 .pca-digit-stats { display: grid; gap: .52em; }
@@ -2142,10 +2284,19 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
 .pca-embedding-panel figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25em .6em; padding: .38em .65em 0; }
 .pca-embedding-panel output { color: #ffda98; }
 .pca-embedding-panel svg { display: block; width: 100%; max-height: 302px; }
+.pca-embedding-panel .pca-selected-scores, .reveal .pca-embedding-panel .pca-selected-scores {
+  margin: 0;
+  padding: .28em .68em;
+  color: #8af1dc;
+  font-size: .72em;
+  text-align: center;
+}
 .pca-embedding-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .38em .68em; padding: .28em .55em .48em; color: #c3d4e7; font-size: .63em; }
 .pca-embedding-legend span { display: inline-flex; align-items: center; gap: .27em; }
 .pca-embedding-legend i { width: .56em; height: .56em; border-radius: 50%; }
 .pca-map-grid { fill: none; stroke: #2a3f56; stroke-width: 1; }
+.pca-map-tick { fill: #b6cadd; font-size: 9px; }
+.pca-map-score-guide { fill: none; stroke: #8af1dc; stroke-width: 1.1; stroke-dasharray: 4 3; }
 .pca-map-neighbor { fill: none; stroke: #ffda98; stroke-width: 1.25; opacity: .8; }
 .pca-map-neighbor-end { fill: none; stroke: #ffda98; stroke-width: 1.4; }
 .pca-map-focus { fill: none; stroke: #fff; stroke-width: 2; }
@@ -2153,7 +2304,7 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   .clustering-handout :is(.pca-application-overview .concept-grid,.pca-embedding-grid) { grid-template-columns: 1fr; }
   .clustering-handout .pca-embedding-panel + .pca-embedding-panel { border-inline-start: 0; border-top: 1px solid #364a62; }
   .clustering-handout .pca-digit-stats { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
-  .clustering-handout .pca-digit-compression-grid { grid-template-columns: 1fr 1fr; }
+  .clustering-handout .pca-digit-compression-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media print {
   .pca-digit-demo,.pca-application-overview .concept-plot,.digit-thumb { print-color-adjust: exact; }

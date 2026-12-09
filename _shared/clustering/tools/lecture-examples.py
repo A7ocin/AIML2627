@@ -7,7 +7,7 @@ from itertools import combinations
 from json import dumps, loads
 from pathlib import Path
 from random import Random
-from statistics import mean as sample_mean, stdev
+from statistics import correlation, covariance, mean as sample_mean, stdev
 
 
 MIXTURE_PARAMETERS = r"\boldsymbol\pi,\boldsymbol\mu,\boldsymbol\Sigma"
@@ -2044,13 +2044,10 @@ def pca_application_overview():
 
 
 def pca_compression_story():
-    return concept_grid(*(
-        concept_card(title, explanation)
-        for title, explanation in (
-            ("Store", "Keep the score along each chosen principal direction. One score per direction replaces a longer row of pixel values."),
-            ("Reconstruct", "Start at the mean image. Add what each saved component contributes to the pixels."),
-        )
-    ))
+    return concept_grid(
+        concept_card("Store", "Save one score per retained component. Each score measures how far and in which direction the observation lies from the mean along that component."),
+        concept_card("Reconstruct", "Start at the original mean because the scores measure departures from that center. Move along each component by its saved score, reversing direction for negative scores. If all the saved scores are zero, you get the mean itself."),
+    )
 
 
 def pca_compression_demo():
@@ -2058,6 +2055,7 @@ def pca_compression_demo():
     first, default_count = 3, 8
     frame = data["reconstructions"][str(default_count)]
     counts = data["components"]
+    sample_size = len(data["labels"])
     payload = dumps({key:data[key] for key in ("originals", "components", "reconstructions")}, separators=(",",":"))
     options = "".join(f'<option value="{i}"{" selected" if i==first else ""}>{i}</option>' for i in range(10))
     return (
@@ -2068,6 +2066,8 @@ def pca_compression_demo():
         '<div class="pca-digit-compression-grid"><figure>'
         + digit_pixels(data["originals"][first], "Original handwritten digit", "data-digit-original")
         + '<figcaption>Original image</figcaption></figure><figure>'
+        + digit_pixels(data["meanImage"], f"Mean image of the {sample_size} handwritten digits used to fit PCA", "data-digit-mean")
+        + f'<figcaption>Mean image · all {sample_size} digits</figcaption></figure><figure>'
         + digit_pixels(frame["images"][first], "Reconstructed handwritten digit", "data-digit-reconstructed")
         + '<figcaption>Reconstruction</figcaption></figure>'
         '<div class="pca-digit-stats" aria-live="polite">'
@@ -2078,26 +2078,43 @@ def pca_compression_demo():
     )
 
 
-def pca_tsne_intuition():
-    panels = []
-    for title, description, original in (
-        ("Start with original-space neighbors", "For each image, compare its pixel values with other images. Give close neighbors high similarity.", True),
-        ("Arrange points on a map", "Move the points so highly similar images tend to be nearby. The low-dimensional comparison uses a Student t distribution.", False),
-    ):
-        coords = [(70,105),(128,45),(185,103),(245,138),(275,62),(320,122)] if original else [
-            (95,76),(121,68),(109,104),(232,111),(247,79),(265,105)]
-        edges = [(0,1),(0,2),(1,2),(3,4),(3,5),(4,5)]
-        graphic = "".join(f'<path class="concept-dash" d="M{coords[i][0]} {coords[i][1]}L{coords[j][0]} {coords[j][1]}"/>'
-                          for i,j in edges)
-        graphic += "".join(concept_point(x,y,0 if i<3 else 1,7) for i,(x,y) in enumerate(coords))
-        panels.append(concept_card(title, description, concept_plot(title, graphic, 380, 165)))
-    return concept_grid(*panels)
+PCA_VISUAL_DIGIT = 2
+
+
+def pca_visualization_example():
+    data = pca_digits()
+    digit = PCA_VISUAL_DIGIT
+    pc1, pc2 = data["embeddings"]["PCA"][data["selected"][digit]]
+    x, y = 186 + 9 * pc1, 100 - 9 * pc2
+    image = '<div class="pca-visual-frame digit-thumb">' + digit_pixels(data["originals"][digit], f"Original handwritten digit {digit}") + '</div>'
+    scores = (
+        '<div class="pca-visual-frame pca-visual-scores">'
+        f'<div><span>PC1</span><strong>{pc1:.2f}</strong></div>'
+        f'<div><span>PC2</span><strong>{pc2:.2f}</strong></div></div>'
+    )
+    plot = concept_plot(
+        f"The digit lands at PC1 {pc1:.2f} and PC2 {pc2:.2f}.",
+        '<path class="concept-axis" d="M52 100H310 M186 18V162"/>'
+        f'<path class="concept-dash" d="M{x:.2f} 100V{y:.2f}H186"/>'
+        + concept_point(x, y, 2, 7)
+        + '<text class="concept-hint" x="303" y="120">PC1</text>'
+        '<text class="concept-hint" x="195" y="22">PC2</text>'
+        '<text class="concept-hint" x="194" y="119">0</text>'
+        f'<text class="concept-hint" x="{x:.2f}" y="{y-13:.2f}" text-anchor="middle">Digit {digit}</text>',
+        360, 178,
+    )
+    return '<div class="pca-application-overview">' + concept_grid(
+        concept_card("Start with one image", "Each pixel is a feature. One image becomes one point on the map.", image),
+        concept_card("Keep two scores", "PC1 captures the most variance. PC2 captures the most remaining variance in a perpendicular direction.", scores),
+        concept_card("Use the scores as coordinates", "Nearby points are similar along these two directions. Differences along other components can disappear from the plot.",
+                     '<div class="pca-visual-frame">' + plot + '</div>'),
+    ) + '</div>'
 
 
 def pca_tsne_reading():
     return concept_grid(
-        concept_card("PCA · read the axes", "Each axis is a linear combination of the original features. Its eigenvalue measures the variance captured along that axis."),
-        concept_card("t-SNE · inspect nearby points", "The map emphasizes local similarity. Check the original observations before interpreting visible islands or their spacing."),
+        concept_card("PCA", "PCA gives reusable coordinates. Use the same projection to compute coordinates for new points."),
+        concept_card("t-SNE", "Use t-SNE mainly to explore which points are similar."),
     )
 
 
@@ -2105,13 +2122,15 @@ def pca_digit_comparison():
     data = pca_digits()
     data_keys = ("labels", "selected", "originalNeighbors", "originals", "embeddings", "pcaAxes")
     payload = dumps({key:data[key] for key in data_keys}, separators=(",",":"))
-    options = "".join(f'<option value="{i}"{" selected" if i==3 else ""}>{i}</option>' for i in range(10))
+    options = "".join(f'<option value="{i}"{" selected" if i == PCA_VISUAL_DIGIT else ""}>{i}</option>' for i in range(10))
     colors = ("#8fadff", "#ffae85", "#7ee4d0", "#ffc95c", "#e7a5f8",
               "#91d780", "#ff8db8", "#72c9fc", "#c2aafa", "#b8c5d3")
     key = "".join(f'<span><i style="background:{color}"></i>{digit}</span>' for digit,color in enumerate(colors))
     figures = "".join(
         f'<figure class="pca-embedding-panel"><figcaption>{title}<output data-retained-neighbors></output></figcaption>'
-        f'<svg viewBox="0 0 430 285" role="img" aria-label="{title} map" data-embedding="{kind}"></svg></figure>'
+        f'<svg viewBox="0 0 430 285" role="img" aria-label="{title} map" data-embedding="{kind}"></svg>'
+        + ('<p class="pca-selected-scores" data-selected-pca-scores aria-live="polite"></p>' if kind == "PCA" else "")
+        + '</figure>'
         for title,kind in (("PCA · first two components","PCA"),("t-SNE · local similarities","tsne"))
     )
     return (
@@ -2122,7 +2141,7 @@ def pca_digit_comparison():
         '<option value="30 / 17" selected>Perplexity 30 · seed 17</option>'
         '<option value="60 / 17">Perplexity 60 · seed 17</option>'
         '<option value="30 / 43">Perplexity 30 · seed 43</option></select></label>'
-        + digit_pixels(data["originals"][3], "Selected handwritten digit", "data-digit-original")
+        + digit_pixels(data["originals"][PCA_VISUAL_DIGIT], "Selected handwritten digit", "data-digit-original")
         + '</div><div class="pca-embedding-grid">' + figures + '</div>'
         '<div class="pca-embedding-legend"><span>Digit labels · used only for coloring</span>' + key
         + '</div>' + f'<script type="application/json">{payload}</script></div>'
@@ -2163,7 +2182,8 @@ def preprocessing_coordinates(point):
     return "(" + ", ".join(f"{value:.2f}".replace("-", "−") for value in point) + ")"
 
 
-def preprocessing_scatter(title, points, ticks, selected=(), *, wide=False, scaled=False):
+def preprocessing_scatter_plot(title, points, ticks, selected, wide, scaled, equal=False, center_line=(),
+                               axis_labels=("X₁", "X₂")):
     width = 620 if wide else 414
     bounds = (width / 2 - 99, width / 2 + 99, 14, 212) if scaled else (48, width - 25, 14, 212)
     left, right, top, bottom = bounds
@@ -2172,6 +2192,15 @@ def preprocessing_scatter(title, points, ticks, selected=(), *, wide=False, scal
     margins = (.06, .06) if scaled else (.08, .1)
     xmin, xmax = xs[0] - (xs[-1] - xs[0]) * margins[0], xs[-1] + (xs[-1] - xs[0]) * margins[0]
     ymin, ymax = ys[0] - (ys[-1] - ys[0]) * margins[1], ys[-1] + (ys[-1] - ys[0]) * margins[1]
+    if equal:
+        units_per_pixel = max((xmax - xmin) / (right - left), (ymax - ymin) / (bottom - top))
+        mean_x, mean_y = (xmin + xmax) / 2, (ymin + ymax) / 2
+        x_half, y_half = (right - left) * units_per_pixel / 2, (bottom - top) * units_per_pixel / 2
+        xmin, xmax = mean_x - x_half, mean_x + x_half
+        ymin, ymax = mean_y - y_half, mean_y + y_half
+        if y_half > ys[-1] - ys[0]:
+            # Use a coarser scale to label the extra vertical space.
+            ys = tuple(y for y in range(-50, 51, 5) if ymin < y < ymax)
 
     def xy(x, y):
         return left + (x - xmin) / (xmax - xmin) * (right - left), bottom - (y - ymin) / (ymax - ymin) * (bottom - top)
@@ -2196,12 +2225,17 @@ def preprocessing_scatter(title, points, ticks, selected=(), *, wide=False, scal
             label_y = y + 15 if y < top + 16 else y - 8
             markers.append(f'<text class="concept-hint preprocess-marker-label {kind}" x="{label_x:.2f}" '
                            f'y="{label_y:.2f}" text-anchor="{anchor}">{escape(label)}</text>')
-    graphic = ("".join(grid) + f'<path class="preprocess-observations" d="{dots}"/>'
+    connector = ""
+    if center_line:
+        (x1, y1), (x2, y2) = (xy(*point) for point in center_line)
+        connector = f'<path class="preprocess-center-line" d="M{x1:.2f} {y1:.2f}L{x2:.2f} {y2:.2f}"/>'
+    horizontal, vertical = axis_labels
+    graphic = ("".join(grid) + f'<path class="preprocess-observations" d="{dots}"/>' + connector
                + "".join(markers)
-               + f'<text class="concept-hint" x="{(left+right)/2:g}" y="249" text-anchor="middle">X₁</text>'
+               + f'<text class="concept-hint" x="{(left+right)/2:g}" y="249" text-anchor="middle">{horizontal}</text>'
                f'<text class="concept-hint" x="{left-33:g}" y="112" text-anchor="middle" '
-               f'transform="rotate(-90 {left-33:g} 112)">X₂</text>')
-    description = f"{title}. Scatterplot of {len(points)} observations on feature axes X1 and X2."
+               f'transform="rotate(-90 {left-33:g} 112)">{vertical}</text>')
+    description = f"{title}. Scatterplot of {len(points)} observations on axes {horizontal} and {vertical}."
     if selected:
         description += " Highlighted: " + ", ".join(
             f"{label or 'selected point'} {preprocessing_coordinates(point)}" for point, label, _ in selected
@@ -2209,11 +2243,62 @@ def preprocessing_scatter(title, points, ticks, selected=(), *, wide=False, scal
     return concept_plot(description, graphic, width, 255)
 
 
+def preprocessing_scatter(title, points, ticks, selected=(), *, wide=False, scaled=False, center_line=(),
+                          axis_labels=("X₁", "X₂")):
+    fit = preprocessing_scatter_plot(title, points, ticks, selected, wide, scaled,
+                                     center_line=center_line, axis_labels=axis_labels)
+    if scaled:
+        return fit
+    equal = preprocessing_scatter_plot(title, points, ticks, selected, wide, scaled, equal=True,
+                                       center_line=center_line, axis_labels=axis_labels)
+    return f'<div data-aspect-plot="fit">{fit}</div><div data-aspect-plot="equal">{equal}</div>'
+
+
+def preprocessing_aspect_control():
+    return '<button type="button" class="preprocess-aspect-button" data-aspect-toggle aria-pressed="false">Equal axis scale</button>'
+
+
 def preprocessing_original():
     points = sum(preprocessing_course_points(), ())
-    return ('<div class="preprocess-original">'
-            + preprocessing_scatter("Original course data", points, PREPROCESSING_RAW_TICKS, wide=True)
+    return ('<div class="preprocess-original" data-preprocess-aspect="fit">'
+            + '<div class="example-toolbar">' + preprocessing_aspect_control() + '</div>'
+            + preprocessing_scatter("Raw feature values", points, PREPROCESSING_RAW_TICKS, wide=True)
             + '</div>')
+
+
+def preprocessing_pca_comparison():
+    points = sum(preprocessing_course_points(), ())
+    x_values, y_values = zip(*points)
+    mean_x, mean_y = sample_mean(x_values), sample_mean(y_values)
+    variance_x, variance_y = stdev(x_values)**2, stdev(y_values)**2
+    angle = .5 * atan2(2 * covariance(x_values, y_values), variance_x - variance_y)
+    along, across = cos(angle), sin(angle)
+    centered = ((x - mean_x, y - mean_y) for x, y in points)
+    scores = tuple((along*x + across*y, -across*x + along*y) for x, y in centered)
+    selected = min(range(len(points)), key=lambda index: dist(points[index], (13, 2.4)))
+
+    panels = []
+    for title, coordinates, axis_labels in (
+        ("Before PCA", points, ("X₁", "X₂")),
+        ("After PCA", scores, ("PC1", "PC2")),
+    ):
+        xs, ys = zip(*coordinates)
+        center_x, center_y = sample_mean(xs), sample_mean(ys)
+        slope = covariance(xs, ys) / stdev(xs)**2
+        trend = tuple((x, center_y + slope * (x - center_x)) for x in (min(xs), max(xs)))
+        value = round(correlation(xs, ys), 2) or 0
+        coefficient = f"{value:+.2f}" if value else "0.00"
+        chart = preprocessing_scatter(
+            title, coordinates, PREPROCESSING_RAW_TICKS, ((coordinates[selected], "", "pca-match"),),
+            wide=True, center_line=trend, axis_labels=axis_labels,
+        )
+        panels.append(f'<figure><figcaption>{title}<span>Correlation {coefficient}</span></figcaption>'
+                      f'{chart}</figure>')
+
+    return ('<div class="preprocess-original preprocessing-pca-comparison" data-preprocess-aspect="fit">'
+            + '<div class="example-toolbar">' + preprocessing_aspect_control()
+            + '<span>Dashed line shows the overall trend. Orange marks the same point.</span></div>'
+            + '<div class="preprocess-pair">' + "".join(panels) + '</div></div>')
 
 
 def preprocessing_pair(original, transformed, title):
@@ -2262,7 +2347,7 @@ def preprocessing_outlier_example():
     points = sum(groups, ())
     anchors = (min(groups[1], key=lambda p: dist(p, (-10, -2))), min(groups[0], key=lambda p: dist(p, (10, 2))))
     selected = tuple((point, label, "tracked") for point, label in zip(anchors, ("A", "B"), strict=True))
-    before = preprocessing_scatter("Original 600 observations", points, PREPROCESSING_RAW_TICKS, selected)
+    raw_ticks = (tuple(range(-20, 101, 20)), PREPROCESSING_RAW_TICKS[1])
     xs, ys = zip(*points)
     xmin, xmax, ymin, ymax = min(xs), max(xs), min(ys), max(ys)
     original_gap = (anchors[1][0] - anchors[0][0]) / (xmax - xmin)
@@ -2275,9 +2360,11 @@ def preprocessing_outlier_example():
             x, y = point
             return (x - xmin) / span, (y - ymin) / (ymax - ymin)
 
-        marks = [(transform(point), label, kind) for point, label, kind in selected]
+        raw_marks = list(selected)
         if outlier_x is not None:
-            marks.append((transform((outlier_x, 0)), "Outlier", "outlier"))
+            raw_marks.append(((outlier_x, 0), "Outlier", "outlier"))
+        before = preprocessing_scatter("Raw observations", points, raw_ticks, raw_marks)
+        marks = [(transform(point), label, kind) for point, label, kind in raw_marks]
         horizontal_gap = transform(anchors[1])[0] - transform(anchors[0])[0]
         after = preprocessing_scatter("After refitting min–max", tuple(map(transform, points)),
                                       PREPROCESSING_UNIT_TICKS, marks, scaled=True)
@@ -2299,7 +2386,7 @@ def preprocessing_shape_example():
          "The cloud stays roughly elliptical. The feature axes are now measured in standard deviations."),
         ("Right-skewed cloud", skewed, ((0, 5, 10, 15, 20, 25), (-2, -1, 0, 1, 2, 3, 4)),
          "Most points are on the left. The long tail to the right remains after changing units."),
-        ("Two clouds from the course", sum(preprocessing_course_points(), ()), PREPROCESSING_RAW_TICKS,
+        ("Two clouds", sum(preprocessing_course_points(), ()), PREPROCESSING_RAW_TICKS,
          "The two separated groups remain visible after both features are centered and scaled."),
     ):
         axes = tuple(zip(*points))
@@ -2314,6 +2401,89 @@ def preprocessing_shape_example():
         after = preprocessing_scatter("Standardized features", transformed, (z_ticks, z_ticks), scaled=True)
         views.append((name, name, explanation, preprocessing_pair(before, after, "Standardized features")))
     return "Choose a 2D dataset", views
+
+
+@lru_cache
+def preprocessing_panel_groups():
+    source = Path(__file__).resolve().parents[1] / "data" / "two_gaussian_blobs_panel.json"
+    traces = loads(source.read_text(encoding="utf-8"))["data"]
+    return tuple(tuple(zip(trace["x"], trace["y"], strict=True)) for trace in traces)
+
+
+def preprocessing_whitened_tilt():
+    groups = tuple(reversed(preprocessing_panel_groups()[-2:]))
+    centers = tuple(tuple(map(sample_mean, zip(*group))) for group in groups)
+    all_points = sum(groups, ())
+    ticks = ((-3, -2, -1, 0, 1, 2, 3),) * 2
+    names = ("Left cloud only", "Right cloud only")
+    views = []
+    for label, points, indices in (
+        ("Both groups", all_points, (0, 1)),
+        (names[0], groups[0], (0,)),
+        (names[1], groups[1], (1,)),
+    ):
+        value = covariance(*zip(*points))
+        marks = tuple((centers[i], f"Mean {i + 1}", "tracked") for i in indices)
+        detail = ("The two clouds each lean down. The dashed line joining their centers leans up."
+                  if points is all_points else "This cloud leans down. As you move right, the points tend to get lower.")
+        chart = preprocessing_scatter("Whitened scores", points, ticks, marks, scaled=True,
+                                      center_line=centers if points is all_points else (), axis_labels=("PC1", "PC2"))
+        views.append((label, f"Sample covariance: {value:.2f}".replace("-0.00", "0.00"), detail, chart))
+    return "Observations to display", views
+
+
+def preprocessing_media(kind):
+    controls = {
+        "image": ('<label>Channel <select data-media-channel>'
+                  '<option value="0">Red</option><option value="1">Green</option><option value="2">Blue</option>'
+                  '</select></label><label>Inspect pixel <input aria-label="Inspect pixel" data-media-pixel '
+                  'type="range" min="1" max="64" value="28"><output data-media-pixel-index>28</output></label>'),
+        "audio": ('<button type="button" data-media-audio="original">Play original</button>'
+                  '<button type="button" data-media-audio="transformed">Play transformed</button>'
+                  '<button type="button" data-media-audio="stop" disabled>Stop</button>'),
+        "cloud": ('<label>Rotate view <input type="range" min="-180" max="180" value="-26" data-media-angle></label>'
+                  '<button type="button" class="preprocess-aspect-button" data-media-scale aria-pressed="false">Shared plot scale</button>'),
+    }[kind]
+    descriptions = {
+        "image": "Channel of the same 8-by-8 pixel image",
+        "audio": "Two channel waveforms over the first 25 milliseconds",
+        "cloud": "3D points in a shared rotatable camera view",
+    }
+    data = f'<script type="application/json">{dumps(pca_digits()["originals"][3])}</script>' if kind == "image" else ""
+    height = 425 if kind == "cloud" else 300
+    return (
+        f'<div class="pca-media-demo" data-preprocessing-media="{kind}" data-no-slide-wheel>'
+        '<div class="example-toolbar"><label>Transformation <select data-media-mode>'
+        '<option value="minmax">Min–max normalization</option><option value="standard">Standardization</option>'
+        '<option value="whiten">PCA whitening</option></select></label>' + controls
+        + '</div><div class="pca-media-panels">'
+        + "".join(f'<figure><figcaption>{title}</figcaption><canvas width="640" height="{height}" '
+                  f'role="img" aria-label="{descriptions[kind]}"></canvas><p data-media-summary></p></figure>'
+                  for title in ("Original", "Transformed"))
+        + '</div><p class="pca-media-detail" data-media-detail aria-live="polite"></p>'
+        + data + '</div>'
+    )
+
+
+def whitening_mesh():
+    return (
+        '<div class="pca-media-demo pca-whitening-mesh" data-whitening-mesh data-no-slide-wheel><div class="example-toolbar">'
+        '<button type="button" data-whitening-play>Animate steps</button>'
+        '<label>Step <select data-whitening-stage><option value="0">Centered mesh</option>'
+        '<option value="1">Apply Uᵀ</option><option value="2" selected>Apply L⁻¹ᐟ²</option></select></label>'
+        '<label>Rotate camera <input type="range" min="-180" max="180" value="-30" data-media-angle></label>'
+        '</div><div class="pca-media-panels">'
+        + "".join(
+            f'<figure><figcaption>{title}<span>{operation}</span></figcaption>'
+            f'<canvas width="480" height="405" role="img" aria-label="{title} of the same spacecraft mesh"></canvas>'
+            '<p data-whitening-stats></p></figure>'
+            for title, operation in (
+                ("Centered vertices", "Subtract the mean vector x̄"),
+                ("Principal coordinates", "Multiply by Uᵀ"),
+                ("Whitened coordinates", "Multiply by L⁻¹ᐟ²"),
+            )
+        ) + '</div><p class="pca-media-detail" data-whitening-detail aria-live="polite"></p></div>'
+    )
 
 
 def pca_standardized_tilt():
@@ -2333,25 +2503,87 @@ def pca_standardized_tilt():
     ))
 
 
+def whitening_quiz():
+    def pair(values):
+        return f"({fmt(values[0])}, {fmt(values[1])})"
+
+    cases = (
+        ((6, 2), ((6, 2), (.67, 2), (18, 2)), 2),
+        ((-3, 1), ((-3, 1), (-9, 1), (-1, .33)), 0),
+        ((0, -2), ((0, -.67), (0, 2), (0, -6)), 3),
+        ((3, 0), ((3, 0), (9, 0), (.33, 0)), 1),
+    )
+    views = []
+    for scores, distractors, answer_index in cases:
+        choices = list(distractors)
+        choices.insert(answer_index, (scores[0] / 3, scores[1]))
+        buttons = "".join(
+            f'<button type="button" data-whitening-answer="{str(index == answer_index).lower()}">'
+            f'{pair(choice)}</button>'
+            for index, choice in enumerate(choices)
+        )
+        quiz = ('<div class="whitening-quiz" data-whitening-quiz>'
+                f'<div class="whitening-answers" role="group" aria-label="Whitened scores">{buttons}</div>'
+                '<div class="whitening-feedback" role="status"></div></div>')
+        views.append((pair(scores), f"Scores before whitening {pair(scores)}",
+                      "The first number is the PC1 score. The second is the PC2 score.", quiz))
+    return "Choose starting scores", views
+
+
 def distance_scale_view(factor):
-    a, b = (8*factor,1), (factor,3)
-    da, db = hypot(*a), hypot(*b)
-    origin = (116,181)
-    def xy(x,y):
-        return origin[0]+34*x,origin[1]-34*y
-    plot = '<path class="concept-axis" d="M91 181H454 M116 35V205"/>'
-    for label, point, color in (("A", a, 0), ("B", b, 1)):
-        x,y = xy(*point)
-        plot += f'<path class="concept-dash" d="M{origin[0]} {origin[1]}L{x:g} {y:g}"/>'
-        plot += concept_point(x,y,color,7) + f'<text class="concept-hint" x="{x+11:g}" y="{y-4:g}">{label}</text>'
-    plot += concept_point(*origin,2,6) + '<text class="concept-hint" x="103" y="214">Query</text>'
-    nearest = "A" if da < db else "B"
-    return (f"{nearest} is the nearest neighbor",
-            f"Distance to A is {fmt(da)}. Distance to B is {fmt(db)}. The scale changes only the horizontal coordinate.",
-            concept_plot(f"Distances on a fixed scale. Point {nearest} is closer.", plot,460,220))
+    def comparison_plot(title, a_x):
+        origin_x, origin_y, unit = 48, 169, 37
+        distance_a, distance_b = hypot(a_x, 1), 3
+        nearest = "A" if distance_a < distance_b else "B"
+        body = '<path class="concept-axis" d="M48 18V169H395"/>'
+        for tick in (2, 4, 6, 8):
+            x = origin_x + unit * tick
+            body += (f'<path class="concept-gridline" d="M{x} 18V169"/>'
+                     f'<text class="concept-hint" x="{x}" y="190" text-anchor="middle">{tick}</text>')
+        for tick in range(1, 5):
+            y = origin_y - unit * tick
+            body += (f'<path class="concept-gridline" d="M48 {y}H395"/>'
+                     f'<text class="concept-hint" x="35" y="{y + 5}" text-anchor="end">{tick}</text>')
+
+        body += ('<text class="concept-hint" x="400" y="174">X₁</text>'
+                 '<text class="concept-hint" x="38" y="14">X₂</text>')
+        for label, x, y, color in (("A", a_x, 1, 0), ("B", 0, 3, 1)):
+            px, py = origin_x + x * unit, origin_y - y * unit
+            style = f"neighbor-link neighbor-color-{color}"
+            if label == nearest:
+                style += " is-nearest"
+            body += f'<path class="{style}" d="M{origin_x} {origin_y}L{px:g} {py:g}"/>'
+            body += concept_point(px, py, color, 6)
+            body += (f'<text class="concept-hint concept-p{color}" x="{px + 11:g}" y="{py - 8:g}">'
+                     f'{label} ({fmt(x)}, {y})</text>')
+        body += (f'<circle class="concept-selected" cx="{origin_x}" cy="{origin_y}" r="6"/>'
+                 f'<text class="concept-hint" x="{origin_x}" y="200" text-anchor="middle">Q (0, 0)</text>')
+        plot = concept_plot(
+            f"{title}. Point A at ({fmt(a_x)}, 1) is {distance_a:.2f} from Q. "
+            f"Point B at (0, 3) is {distance_b:.2f} from Q. {nearest} is closer.", body, 436, 210
+        )
+        distances = []
+        for label, value, color in (("A", distance_a, 0), ("B", distance_b, 1)):
+            result = " · closest" if label == nearest else ""
+            style = f"neighbor-color-{color}" + (" is-nearest" if result else "")
+            distances.append(f'<span class="{style}">Q to {label} <strong>{value:.2f}</strong>{result}</span>')
+        return (f'<figure><figcaption>{title}</figcaption>{plot}'
+                f'<div class="neighbor-distances">{"".join(distances)}</div></figure>')
+
+    rescaled_x = 8 * factor
+    heading = "A becomes the nearest point" if hypot(rescaled_x, 1) < 3 else "B is still the nearest point"
+    if factor == 1:
+        detail = "Multiplying by 1 leaves the coordinates and distances the same."
+    else:
+        detail = f"A moves left from X₁ = 8 to X₁ = {fmt(rescaled_x)}. B stays put because its X₁ is zero."
+    visual = ('<div class="preprocess-pair neighbor-comparison">'
+              + comparison_plot("Original coordinates", 8)
+              + comparison_plot(f"After multiplying X₁ by {fmt(factor)}", rescaled_x)
+              + '</div>')
+    return heading, detail, visual
 
 
-def pca_whitening_stages():
+def pca_whitening_stages(equation):
     points, theta = pca_diagonal_cloud()
     cos_theta, sin_theta = cos(theta), sin(theta)
     coordinates = [(cos_theta*x + sin_theta*y, -sin_theta*x + cos_theta*y) for x,y in points]
@@ -2367,12 +2599,21 @@ def pca_whitening_stages():
     scale = min(180 / max(abs(x) for x, _ in all_positions),
                 88 / max(abs(y) for _, y in all_positions))
     views = []
-    for step, title, detail, points, axes in (
-        ("Original", "A tilted cloud away from the origin", "The original axes have different spreads and positive covariance.",original,("Feature 1","Feature 2")),
-        ("1 · Center", "Move the mean to the origin", "Subtract the same mean from every row. The axes and the overall spread stay as they were.",centered,("Feature 1","Feature 2")),
-        ("2 · Rotate", "Read the scores along the principal axes", "The tilted cloud is now aligned with the axes. Component variances are 9 and 1, and covariance is zero.",principal,("PC1","PC2")),
-        ("3 · Rescale", "Make both component variances equal to one", "Divide the first score by 3 and the second by 1. Covariance stays zero.",whitened,("Whitened 1","Whitened 2")),
-    ):
+    stages = (
+        ("Original", "Start with the original coordinates",
+         "The cloud is offset from the origin and tilted.", original, ("Feature 1", "Feature 2")),
+        ("1 · Center", "Subtract the mean vector",
+         "Take the mean away from each point. The cloud moves to the origin.", centered, ("Feature 1", "Feature 2")),
+        ("2 · Rotate", "Multiply by the transpose of U",
+         "Take a dot product with each principal direction to get its score. The new scores have zero covariance.", principal, ("PC1", "PC2")),
+        ("3 · Rescale", "Divide each score by its standard deviation",
+         "Multiply by the inverse square-root of L. Here we divide the first score by 3 and the second by 1.", whitened, ("Whitened 1", "Whitened 2")),
+    )
+    for index, (step, title, detail, points, axes) in enumerate(stages):
+        terms = [r"x_i", r"(x_i-\bar x)", r"\boldsymbol U^\top", r"\boldsymbol L^{-1/2}"]
+        terms[index] = rf"\textcolor{{whitening-active}}{{{terms[index]}}}"
+        source, center, rotate, rescale = terms
+        formula = equation(rf"{source}\mapsto {rescale}{rotate}{center}")
         ox,oy = 239,119
         x,y=points[highlighted]
         body = '<path class="concept-axis" d="M54 119H420 M239 21V220"/>'
@@ -2381,7 +2622,8 @@ def pca_whitening_stages():
         body += "".join(concept_point(ox+scale*a,oy-scale*b,0,3.3) for a,b in points)
         body += f'<circle class="concept-selected" cx="{ox+scale*x:g}" cy="{oy-scale*y:g}" r="8"/>'
         body += f'<text class="concept-hint" x="36" y="229">Selected point ({x:.2f}, {y:.2f})</text>'
-        views.append((step,title,detail,concept_plot(f"{title}. Selected point ({x:.2f}, {y:.2f}).",body,448,242)))
+        chart = concept_plot(f"{title}. Selected point ({x:.2f}, {y:.2f}).", body, 448, 242)
+        views.append((step, title, detail, chart, formula))
     return "Transformation step", views
 
 
@@ -2404,15 +2646,19 @@ def lesson_visual(key, equation):
         return pca_projected_mean_visual()
     if key == "pca-component-order":
         return pca_component_order()
+    if key in {"preprocessing-image", "preprocessing-audio", "preprocessing-cloud"}:
+        return preprocessing_media(key.removeprefix("preprocessing-"))
+    if key == "whitening-mesh":
+        return whitening_mesh()
     pca_application_visuals = {
         "pca-applications": pca_application_overview,
         "pca-compression-story": pca_compression_story,
         "pca-digits-compression": pca_compression_demo,
-        "pca-tsne-intuition": pca_tsne_intuition,
+        "pca-visualization-example": pca_visualization_example,
         "pca-digits-comparison": pca_digit_comparison,
         "pca-tsne-reading": pca_tsne_reading,
         "preprocessing-methods": preprocessing_methods,
-        "preprocessing-original": preprocessing_original,
+        "preprocessing-pca-comparison": preprocessing_pca_comparison,
         "pca-standardized-tilt": pca_standardized_tilt,
     }
     if key in pca_application_visuals:
@@ -2524,20 +2770,12 @@ def examples():
     cases["cut"] = states("Cut height", range(9), lambda height: cut(height, groups))
     cases["linkage"] = linkage_example()
     cases["next-merge"] = next_merge_example()
-    cases["neighbor-scale"] = states("Multiplier on feature 1", [.01,.05,.1,.5,1], distance_scale_view)
-    cases["whitening-stages"] = pca_whitening_stages()
+    cases["neighbor-scale"] = ("Multiply X₁ by", [(fmt(factor), *distance_scale_view(factor))
+                             for factor in (.25, .5, .75, 1)])
     cases["minmax"] = preprocessing_row_example(standardized=False)
     cases["outlier"] = preprocessing_outlier_example()
     cases["standardize"] = preprocessing_row_example(standardized=True)
     cases["shape"] = preprocessing_shape_example()
-    cases["whiten"] = states("Pair of PCA scores", [(6,2),(-3,1),(0,-2),(3,0)],lambda z: result(
-        f'Whitened scores: ({fmt(z[0]/3)}, {fmt(z[1])})',
-        f'First: {z[0]} ÷ √9 = {fmt(z[0]/3)}. Second: {z[1]} ÷ √1 = {fmt(z[1])}.'))
-    cases["small-eigenvalue"] = states("Component eigenvalue", [4,1,.25,.01,0],lambda v: result(
-        f'Whitening multiplier: {fmt(1/sqrt(v))}' if v else 'Whitening multiplier is undefined',
-        f'A score of 0.2 becomes {fmt(.2/sqrt(v))}.' if v else 'A zero-variance direction has no scale to divide by.'))
-    cases["choose-transform"] = ("Situation", [
-        ("Image intensities need consistent bounds", *result("Try min–max normalization", "With known bounds 0 and 255, divide by 255 to express intensities on a 0–1 scale.")),
-        ("The original features have different spreads", *result("Try standardization", "Give each original feature unit spread while keeping its original direction.")),
-        ("Principal coordinates should have zero covariance and unit spread", *result("Try PCA whitening", "Rotate into the principal component basis and divide by its standard deviations."))])
+    cases["whitened-tilt"] = preprocessing_whitened_tilt()
+    cases["whiten"] = whitening_quiz()
     return cases

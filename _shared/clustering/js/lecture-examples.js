@@ -264,6 +264,7 @@
     const settings = demo.querySelector('[data-tsne-setting]');
     const original = demo.querySelector('[data-digit-original]');
     const panels = Array.from(demo.querySelectorAll('[data-embedding]'));
+    const scores = demo.querySelector('[data-selected-pca-scores]');
     const mapColors = Array.from(demo.querySelectorAll('.pca-embedding-legend i'), node => node.style.backgroundColor);
 
     function drawPlot(svg, key, selected, neighbors) {
@@ -273,23 +274,32 @@
       const maxs = columns.map(values => Math.max(...values));
       // One aspect ratio per map. PCA coordinates and t-SNE coordinates use different units.
       const scale = Math.min(375 / (maxs[0] - mins[0]), 225 / (maxs[1] - mins[1]));
-      const mapped = coordinates.map(([x, y]) => [
+      const position = ([x, y]) => [
         215 + (x - (mins[0] + maxs[0]) / 2) * scale,
         125 - (y - (mins[1] + maxs[1]) / 2) * scale
-      ]);
+      ];
+      const mapped = coordinates.map(position);
       const [cx, cy] = mapped[selected];
       const distance2 = ([x, y]) => (x - cx) ** 2 + (y - cy) ** 2;
       const nearest = mapped.map((point, index) => [distance2(point), index])
         .filter(([, index]) => index !== selected)
         .sort(([a],[b]) => a - b).slice(0, 5).map(([, index]) => index);
       const overlap = neighbors.filter(index => nearest.includes(index)).length;
-      const axes = key === 'PCA'
-        ? ['PC1 · ' + data.pcaAxes[0] + '% variance', 'PC2 · ' + data.pcaAxes[1] + '%']
-        : ['Map coordinate 1','Map coordinate 2'];
-      const mesh = '<path class="pca-map-grid" d="M22 62H408 M22 123H408 M22 184H408 M110 12V248 M215 12V248 M320 12V248"/>'
-        + '<path class="concept-axis" d="M22 248H408 M22 248V12"/>'
-        + '<text class="concept-hint" x="215" y="273" text-anchor="middle">' + axes[0] + '</text>'
-        + '<text class="concept-hint" x="32" y="24">' + axes[1] + '</text>';
+      let axes = '';
+      if (key === 'PCA') {
+        const [zeroX, zeroY] = position([0, 0]);
+        const ticks = [-20, 0, 20].map(tick => {
+          const [x, y] = position([tick, tick]);
+          const gridClass = tick === 0 ? 'concept-axis' : 'pca-map-grid';
+          return '<path class="' + gridClass + '" d="M' + x + ' 32V246 M30 ' + y + 'H408"/>'
+            + '<text class="pca-map-tick" x="' + x + '" y="259" text-anchor="middle">' + tick + '</text>'
+            + '<text class="pca-map-tick" x="25" y="' + (y + 3) + '" text-anchor="end">' + tick + '</text>';
+        }).join('');
+        axes = '<path class="concept-axis" d="M30 32V246H408"/>' + ticks
+          + '<text class="concept-hint" x="215" y="279" text-anchor="middle">PC1 · ' + data.pcaAxes[0] + '% variance</text>'
+          + '<text class="concept-hint" x="32" y="24">PC2 · ' + data.pcaAxes[1] + '% variance</text>'
+          + '<path class="pca-map-score-guide" d="M' + cx + ' ' + zeroY + 'V' + cy + 'H' + zeroX + '"/>';
+      }
       const points = mapped.map(([x,y], i) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1)
         + '" r="2.55" fill="' + mapColors[data.labels[i]] + '" opacity=".69"/>').join('');
       const links = neighbors.map(i => {
@@ -297,7 +307,7 @@
         return '<path class="pca-map-neighbor" d="M' + cx + ' ' + cy + 'L' + x + ' ' + y + '"/>'
           + '<circle class="pca-map-neighbor-end" cx="' + x + '" cy="' + y + '" r="4.3"/>';
       }).join('');
-      svg.innerHTML = mesh + points + links + '<circle class="pca-map-focus" cx="' + cx + '" cy="' + cy + '" r="8"/>';
+      svg.innerHTML = axes + points + links + '<circle class="pca-map-focus" cx="' + cx + '" cy="' + cy + '" r="8"/>';
       svg.setAttribute('aria-label', (key === 'PCA' ? 'PCA' : 't-SNE') + ' map. ' + overlap
         + ' of the five closest original neighbors are also among the five closest on this map.');
       svg.parentElement.querySelector('[data-retained-neighbors]').value = overlap + ' / 5 nearest neighbors kept';
@@ -307,6 +317,8 @@
       const index = Number(digit.value);
       const selected = data.selected[index];
       const neighbors = data.originalNeighbors[index];
+      const [pc1, pc2] = data.embeddings.PCA[selected];
+      scores.textContent = 'Digit ' + index + ' scores · PC1 ' + pc1.toFixed(2) + ' · PC2 ' + pc2.toFixed(2);
       paintDigit(original, data.originals[index], 'Selected handwritten digit ' + index);
       panels.forEach(svg => drawPlot(svg, svg.dataset.embedding === 'PCA' ? 'PCA' : settings.value, selected, neighbors));
     }
@@ -441,6 +453,21 @@
     next.addEventListener('click', () => show(Number(control.value) + 1));
     presets.forEach(button => button.addEventListener('click', () => show(Number(button.dataset.choiceIndex))));
     show(Number(example.dataset.initial || 0));
+  }
+
+  for (const quiz of document.querySelectorAll('[data-whitening-quiz]')) {
+    const answers = [...quiz.querySelectorAll('[data-whitening-answer]')];
+    const feedback = quiz.querySelector('[role="status"]');
+    for (const answer of answers) {
+      answer.addEventListener('click', () => {
+        answers.forEach(button => button.removeAttribute('data-result'));
+        const correct = answer.dataset.whiteningAnswer === 'true';
+        answer.dataset.result = correct ? 'correct' : 'incorrect';
+        feedback.textContent = correct
+          ? 'Correct. Divide the PC1 score by 3 and the PC2 score by 1.'
+          : 'Try again. Use the standard deviation of each component.';
+      });
+    }
   }
 
   for (const demo of document.querySelectorAll('[data-voronoi]')) {

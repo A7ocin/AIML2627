@@ -46,6 +46,7 @@ payload = {
     "selected": selected,
     "originalNeighbors": [neighbors(images, i) for i in selected],
     "originals": images[selected].astype(int).tolist(),
+    "meanImage": pca.mean_.tolist(),
     "components": counts,
     "reconstructions": reconstructions,
     "embeddings": {"PCA": scores[:, :2].round(4).tolist(), **views},

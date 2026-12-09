@@ -89,7 +89,7 @@
     if(this.source==='lr_scatter_polymods_with_test'){
      const p=this.value('degree'),reported={1:[.9850,.1220],5:[.9878,.1225],15:[.9933,.1548],23:[.9938,.3052]};
      side+=p==='All'?box('Compare the supplied fits','<p>Choose a degree to read its illustrative metrics, or toggle curves in the legend.</p>'):'<div class="rg-metrics">'+metric('Reported train R²',reported[p][0])+metric('Reported test RMSE',reported[p][1])+'</div>';
-     side+='<p class="rg-small">These scores describe the supplied curves. High-degree results depend on numerical fitting choices.</p>';l.legend.font.size=17;
+     side+='<p class="rg-small">These scores describe the candidate curves. High-degree results depend on numerical fitting choices.</p>';l.legend.font.size=17;
     }
     if(this.source==='lr_underfitting'){
      const p=this.value('degree');if(p!=='All'){const c=RG.fit(trainData,Number(p)),m=RG.metrics(trainData,x=>RG.predict(c,x),Number(p)+1),test=RG.metrics(RG.points(this.pointTraces[1]),x=>RG.predict(c,x));side+='<div class="rg-metrics">'+metric('Training R²',m.r2)+metric('Test RMSE',test.rmse)+'</div>'+metric('RSE · n − '+(Number(p)+1),m.rse);}else side+=box('All 25 observations visible','<p>Compare the constant, linear and quadratic families across the complete response range.</p>');side+='<p class="rg-small">RSE uses the appropriate parameter count for each degree.</p>';l.legend.font.size=17;

@@ -108,28 +108,28 @@
     },
     "15_Clustering_Part_1": {
       "slides_sha256": "5ad8e9d872e8de687eb348f1592aa6c79f13cef0f41325b30a6820e7b0dd28dd",
-      "handout_sha256": "6e1c7f0913c473380072426b2aea345768b73aac57c6d9c439c349dd1d2b89b4",
+      "handout_sha256": "1e1961e4b55588579c41cebe75322bed9c738233105100f1756859720a3943e2",
       "slides": 36
     },
     "16_Clustering_Part_2": {
       "slides_sha256": "7e33202217c725f9d5be805403c7d820986d1ed97f71aa4883a40536f3ff8d80",
-      "handout_sha256": "a124de56c8ae6249a1df9e147ad02d84454c81a442d842faae94587ddf2e7111",
+      "handout_sha256": "494c6749b13d4a9273607fb21f2fd25b39ad13937bfd0e48a93182cc3dad13ec",
       "slides": 33
     },
     "17_Clustering_Part_3": {
       "slides_sha256": "ffb4fb448d0b327b64d0b6c7d557a35d4b961ebb7b33453a9590e7a154430373",
-      "handout_sha256": "3faadc977f4aa2fb5596c24b7d728d275792452d403a86b4325ca5573c846f31",
+      "handout_sha256": "faa6b1c4c490753f34e10785c807184dace07e83f9b4ce798ecd0f317a7b76c5",
       "slides": 37
     },
     "18_Feature_Analysis_Part_1": {
       "slides_sha256": "65a223ea487705733f143bdfa46e2edb1e188af272f79f4360e622e4e0844160",
-      "handout_sha256": "eeca0feda887809281332a6a348e5084391c81d9b9484609531822433615fca5",
+      "handout_sha256": "d64c632b21cfb104af7f98330aca5dbad97aca6b5f97b3afd1f9a39c2a1a35cf",
       "slides": 32
     },
     "19_Feature_Analysis_Part_2": {
-      "slides_sha256": "01bd4caad4834406c049df28230e50cbb4e86140e35b38fe8490fe2420dcd305",
-      "handout_sha256": "3374002de9945550ae82b4958a192d426bcfde895cd2d4dd2ebfb71da458ccae",
-      "slides": 33
+      "slides_sha256": "b1c62f68c5591f75c4c522c9fa63b1dbb8ede7c4ea6979fd2c8599fa713e0f0c",
+      "handout_sha256": "e790af106495842dd9101286a7f711f95c812559cdd51370f7c0e5aeaf0c207a",
+      "slides": 38
     }
   },
   "live_wooclap_import_tested": false,

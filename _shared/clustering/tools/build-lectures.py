@@ -21,6 +21,8 @@ COURSE = Path(__file__).resolve().parents[3]
 SHARED = "../_shared/clustering"
 LEGACY_FEATURE_FOLDERS = {4: "18_Clustering_Part_4", 5: "19_Clustering_Part_5"}
 PCA_APPLICATION_QUESTIONS = ("L07-O02",)
+COURSE_CLOSE_TITLE = "Thank you for participating in the course!"
+COURSE_CLOSE_MESSAGE = "I hope you enjoyed it. See you during the labs!"
 QUESTION_PARTS = [
     ("L07-C01", "L07-C02", "L07-C03", "L07-C04", "L07-O01"),
     ("L07-C05", "L07-C06"),
@@ -31,6 +33,7 @@ QUESTION_PARTS = [
 DECK_QUESTION_EXCLUSIONS = {
     2: ("L07-C05", "L07-C06"),
     4: ("L07-C14",),
+    5: ("L07-C15", "L07-C09", "L07-C10"),
 }
 FORMULA_BUILDS = {
     "objective": ("rows", ("Choose centroids and assignments",
@@ -91,7 +94,7 @@ INTERACTIVE_VISUALS = {
                           "Combine both averages into one score"),
 }
 SWEEP_SLIDERS = {
-    "mean", "assignment", "weighted", "merge-count", "cut", "projection", "outlier", "small-eigenvalue",
+    "mean", "assignment", "weighted", "merge-count", "cut", "projection", "outlier", "neighbor-scale",
 }
 PREPROCESSING_EXAMPLES = {"minmax", "outlier", "standardize", "shape"}
 TAKEAWAYS = (
@@ -183,7 +186,7 @@ def math(source, display="inline"):
     rendered = re.sub(r'<mi mathvariant="(bold-italic|double-struck|script)">([^<]+)</mi>',
                       styled_math_letter, rendered)
     rendered = rendered.replace('<mi>&#x0007E;</mi>', '<mo>∼</mo>')
-    for accent in ("gaussian-density", "bayes-active"):
+    for accent in ("gaussian-density", "bayes-active", "whitening-active"):
         rendered = rendered.replace(f'mathcolor="{accent}"', f'class="{accent}"')
     if "<mtext>\\" in rendered or "<mi>\\" in rendered:
         raise ValueError(f"Unrendered math command in {source}")
@@ -298,6 +301,8 @@ def staged_markup(markup, mode, labels, classes):
 
 
 def render_lead(lead):
+    if not lead:
+        return ""
     if lead.startswith("1. "):
         steps = re.split(r"(?:^| )\d+\. ", lead)[1:]
         return '<ol class="lesson-steps">' + ''.join(f'<li>{prose(step)}</li>' for step in steps) + '</ol>'
@@ -399,6 +404,8 @@ def example_markup(key, handout=False, *, first_previous=''):
         label, views = EXAMPLES_MODULE.gram_schmidt_example()
     elif key == "projection":
         label, views = EXAMPLES_MODULE.unit_projection_example()
+    elif key == "whitening-stages":
+        label, views = EXAMPLES_MODULE.pca_whitening_stages(equation)
     else:
         label, views = EXAMPLES[key]
     slider = key in SWEEP_SLIDERS
@@ -434,9 +441,11 @@ def example_markup(key, handout=False, *, first_previous=''):
             f'<button type="button" data-choice-index="{i}" aria-pressed="false">{labels[view[0]]}</button>'
             for i, view in enumerate(views) if view[0] in labels
         ) + '</div>'
-    return (f'<div class="lesson-example" data-example="{key}"{initial_attr} data-no-slide-wheel>'
+    aspect = ' data-preprocess-aspect="fit"' if key in PREPROCESSING_EXAMPLES else ""
+    aspect_button = EXAMPLES_MODULE.preprocessing_aspect_control() if aspect else ""
+    return (f'<div class="lesson-example" data-example="{key}"{initial_attr}{aspect} data-no-slide-wheel>'
             f'<div class="example-toolbar"><label>{escape(label)} {control}</label>'
-            f'<button type="button" data-prev disabled>Back</button><button type="button" data-next>Next</button>{presets}</div>'
+            f'<button type="button" data-prev disabled>Back</button><button type="button" data-next>Next</button>{presets}{aspect_button}</div>'
             f'{reference}<div aria-live="polite">{"".join(panels)}</div></div>{print_steps}')
 
 
@@ -482,7 +491,7 @@ def course_links(part, handout=False):
 
 def migration(part, handout=False):
     """Keep external links to topics that moved between packs working."""
-    if part not in {1, 2, 4}:
+    if part not in {1, 2, 4, 5}:
         return ""
     old = [
         "unlabeled data-lab meaning centroids objective assign update source-animation kmeans-lab initialization limits "
@@ -495,22 +504,28 @@ def migration(part, handout=False):
     ]
     positions = {slide['key']: (i, slide['key']) for i, lecture in enumerate(LECTURES, 1)
                  for slide in parse(lecture[3])}
-    positions.update(limits=(1, "initialization"), answers=(5, "practice"), references=(5, "part-references"),
-                     elbow=(1, "elbow-source"), alternation=(1, "objective"), workflow=(5, "compare-pipeline"),
-                     **{"pca-lab": (4, "pca-component-order")})
+    positions.update(limits=(1, "initialization"), answers=(5, "course-close"), references=(5, "part-references"),
+                     elbow=(1, "elbow-source"), alternation=(1, "objective"), workflow=(5, "preprocessing-lab"),
+                     practice=(5, "course-close"), summary=(5, "course-close"),
+                     **{"pca-lab": (4, "pca-component-order"), "lu-mesh": (5, "whitening-mesh"),
+                        "whitening-dependence": (5, "whitening"), "whitening-small": (5, "whitening"),
+                        "compare-pipeline": (5, "preprocessing-lab"), "fit-transform": (5, "course-close")})
     mapping = {}
     prefix = "chapter-" if handout else "/"
     page = "handout.html" if handout else "index.html"
     if part == 4:
         moved_keys = ['pca-lab', *(slide['key'] for slide in parse(LECTURES[4][3])
                                  if slide['topic'] == '7.6.1 · Applications')]
+    elif part == 5:
+        moved_keys = ["lu-mesh", "whitening-dependence", "whitening-small", "compare-pipeline",
+                      "fit-transform", "practice", "summary"]
     else:
         moved_keys = old[part-1].split()
     for key in moved_keys:
         dest, anchor = positions[key]
         if dest != part or anchor != key:
             mapping[prefix + key] = f"../{folder(dest)}/{page}#{prefix}{anchor}"
-    if not handout:
+    if not handout and part != 5:
         question_groups = ((5, PCA_APPLICATION_QUESTIONS),) if part == 4 else enumerate(QUESTION_PARTS, 1)
         for i, ids in question_groups:
             if i == part:
@@ -519,7 +534,7 @@ def migration(part, handout=False):
                 mapping[f"/wooclap-{question.lower()}"] = f"../{folder(i)}/index.html#/wooclap-{question}"
     redirect = ('const path=paths[location.hash.slice(1).toLowerCase()]'
                 ';if(path){const target=new URL(path,location.href);target.search=location.search;location.replace(target)}')
-    if part in {2, 4}:
+    if part in {2, 4, 5}:
         redirect = 'const follow=()=>{' + redirect + '};addEventListener("hashchange",follow);follow()'
     return ('<script>(()=>{const paths=' + dumps(mapping, ensure_ascii=False) + ';' + redirect + '})();</script>')
 
@@ -529,7 +544,7 @@ def render_deck(part, title_text, intro, topics, slides):
     styles += [f"{SHARED}/css/{name}.css" + ("?v=2" if part == 2 and name == "clustering" else "") for name in
                ["theme-base", "search", "regression", "classification", "classification2", "clustering"]]
     styles += [f"../wooclap/slides-wooclap.css?v={2 if part == 4 else 1}", "../course-parts.css?v=9",
-               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=4"}.get(part, "")]
+               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=14"}.get(part, "")]
     lecture = part + 15
     label = f"AIML · Lecture {lecture} · {title(part)}"
     topics_html = "".join(f'<div><strong>{escape(t)}</strong></div>' for t in topics)
@@ -558,7 +573,7 @@ def render_deck(part, title_text, intro, topics, slides):
             previous = CONTENT_MODULE.PCA_LAGRANGIAN if key == "eigen" else ""
             content += example_markup(extra[1:], first_previous=previous)
             if (key in {"elbow-rule", "distortion-example", "em-rounds", "voronoi", "projection-example", "gram-schmidt", "neighbor-scale", "whitening-walkthrough", "whitening-calc"}
-                    or extra[1:] in PREPROCESSING_EXAMPLES or extra[1:] in EXAMPLES_MODULE.WALKTHROUGHS):
+                    or extra[1:] in PREPROCESSING_EXAMPLES or extra[1:] in {"whitened-tilt", *EXAMPLES_MODULE.WALKTHROUGHS}):
                 content += f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide example-slide"
         elif extra.startswith("!"):
@@ -567,7 +582,8 @@ def render_deck(part, title_text, intro, topics, slides):
             if visual in INTERACTIVE_VISUALS:
                 markup = staged_markup(markup, "parts", INTERACTIVE_VISUALS[visual], "silhouette-build")
             content += markup
-            content += f'<p class="lesson-note">{prose(detail)}</p>'
+            if detail:
+                content += f'<p class="lesson-note">{prose(detail)}</p>'
             classes = "clustering-slide concept-slide"
         elif extra:
             build = FORMULA_BUILDS.get(key) if part == 1 else None
@@ -589,14 +605,17 @@ def render_deck(part, title_text, intro, topics, slides):
                            "clustering-slide"))
     if part != 4:
         out.append(section("part-takeaways", title(part), "What to remember", roadmap, "clustering-slide"))
+    if part == 5:
+        out.append(section("course-close", "", COURSE_CLOSE_TITLE,
+                           render_lead(COURSE_CLOSE_MESSAGE), "clustering-slide course-close"))
     out.append(section("course-navigation", title(part), "Continue the course", course_links(part), "clustering-slide"))
     out.append('</div></div><div class="lesson-tag"></div>')
     out.append('<nav class="deck-nav" aria-label="Slide navigation">'
                '<button data-nav="prev" aria-label="Previous slide">←</button>'
                '<button data-nav="overview" aria-label="Slide overview">Overview</button>'
                '<button data-nav="next" aria-label="Next slide">→</button></nav>')
-    examples_script = f"{SHARED}/js/lecture-examples.js" + {1: "?v=3", 2: "?v=4", 4: "?v=9", 5: "?v=2"}.get(part, "")
-    widget_versions = {1: {"engine": "?v=2", "widgets": "?v=2"}, 2: {"widgets": "?v=5"}, 3: {"widgets": "?v=3"}, 4: {"widgets": "?v=9"}, 5: {"widgets": "?v=1"}}.get(part, {})
+    examples_script = f"{SHARED}/js/lecture-examples.js" + {1: "?v=3", 2: "?v=4", 4: "?v=9", 5: "?v=4"}.get(part, "")
+    widget_versions = {1: {"engine": "?v=2", "widgets": "?v=2"}, 2: {"widgets": "?v=5"}, 3: {"widgets": "?v=3"}, 4: {"widgets": "?v=9"}, 5: {"widgets": "?v=2"}}.get(part, {})
     question_data_version = {3: 6, 4: 22, 5: 10}.get(part, 5)
     out.append(scripts(f"{SHARED}/lib/reveal/reveal.min.js", examples_script,
                        f"{SHARED}/lib/plotly.min.js",
@@ -604,12 +623,14 @@ def render_deck(part, title_text, intro, topics, slides):
                          for name in ("course-data","models","engine","visuals","widgets")),
                        f"../wooclap/slides-data.js?v={question_data_version}", f"../wooclap/slides-wooclap.js?v={3 if part == 4 else 1}",
                        "../course-parts.js?v=8", f"{SHARED}/js/deck.js"))
+    if part == 5:
+        out.append(scripts(f"{SHARED}/js/preprocessing.js?v=5"))
     out.append("</body></html>\n")
     return "\n".join(out)
 
 
 def render_handout(part, title_text, intro, slides):
-    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=4"}.get(part, "")]
+    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=14"}.get(part, "")]
     contents = []
     chapters = []
     previous = None
@@ -646,7 +667,7 @@ def render_handout(part, title_text, intro, slides):
             body = EXAMPLES_MODULE.linkage_worked(key, extra, equation)
         else:
             body = lesson_equation(key, extra)
-        explanation = equation_note(key, detail, handout=True)
+        explanation = equation_note(key, detail, handout=True) if detail else ""
         chapters.append(f'<section class="chapter" id="chapter-{key}" data-source-slide="{key}">'
                         f'<span class="chapter-topic">{escape(topic)}</span><h2>{prose(heading)}</h2>'
                         f'{render_lead(lead)}{body}{explanation}{gmm_em_disclosure(key)}</section>')
@@ -654,6 +675,7 @@ def render_handout(part, title_text, intro, slides):
         chapters.append('<section class="chapter" id="chapter-part-references"><h2>Further reading</h2><ul>'
                         + "".join(f'<li>{item}</li>' for item in READING) + '</ul></section>')
         contents.append(("Further reading", [("part-references", "Textbook chapters")]))
+        contents.append(("Course close", [("course-close", COURSE_CLOSE_TITLE)]))
     nav = '<nav class="handout-contents" aria-label="Contents"><h2>In this handout</h2>'
     for topic, links in contents:
         nav += f'<p>{escape(topic)}</p><ul>' + ''.join(
@@ -673,8 +695,12 @@ def render_handout(part, title_text, intro, slides):
         *(['<section class="chapter"><h2>What to remember</h2><ul>',
            *(f'<li>{escape(t)}</li>' for t in TAKEAWAYS[part-1]),
            '</ul></section>'] if part != 4 else []),
-        course_links(part, handout=True), '</main></div>',
-        scripts(f"{SHARED}/js/lecture-examples.js" + {2: "?v=4", 4: "?v=9", 5: "?v=2"}.get(part, "")), '</body></html>\n',
+        (f'<section class="chapter course-close" id="chapter-course-close"><h2>{COURSE_CLOSE_TITLE}</h2>'
+         f'{render_lead(COURSE_CLOSE_MESSAGE)}</section>') if part == 5 else "",
+        course_links(part, handout=True),
+        '</main></div>',
+        scripts(f"{SHARED}/js/lecture-examples.js" + {2: "?v=4", 4: "?v=9", 5: "?v=4"}.get(part, "")),
+        scripts(f"{SHARED}/js/preprocessing.js?v=5") if part == 5 else "", '</body></html>\n',
     ])
 
 
@@ -709,9 +735,10 @@ def records():
                            title=title(part), subtitle=subtitle, topics=topics, intro=intro,
                            takeaways=TAKEAWAYS[part-1], source_slides=[s['key'] for s in slides], recap=[],
                            questions=[q for q in QUESTION_PARTS[part-1] if q not in DECK_QUESTION_EXCLUSIONS.get(part, ())],
-                           slides=len(slides)+2+(part!=2)+(part!=4)+(part==5),
-                           chapters=len(slides)+(part!=4)+(part==5),
-                           labs=sum(s["key"] in {"gaussian", "eigen-recap", "projected-mean-visual"} or s["extra"].startswith(("@", "%"))
+                           slides=len(slides)+2+(part!=2)+(part!=4)+2*(part==5),
+                           chapters=len(slides)+(part!=4)+2*(part==5),
+                           labs=sum(s["key"] in {"gaussian", "eigen-recap", "projected-mean-visual", "preprocessing-bridge",
+                                                "preprocessing-image", "preprocessing-audio", "preprocessing-cloud", "whitening-mesh"} or s["extra"].startswith(("@", "%"))
                                     or s["extra"].startswith(("!pca-feature-space-", "!pca-digits-"))
                                     or (s["extra"].startswith("!") and s["extra"][1:] in INTERACTIVE_VISUALS)
                                     for s in slides)))

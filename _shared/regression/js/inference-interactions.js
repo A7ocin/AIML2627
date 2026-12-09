@@ -103,7 +103,7 @@
     side='<div class="rg-metrics">'+metric('Fitted slope '+beta,o.slope)+metric('Estimated SE '+sigma,o.se,5)+metric('Critical t (97.5th percentile)',current.critical,3)+metric('95% interval','['+num(o.ci[0],4)+', '+num(o.ci[1],4)+']')+'</div>';
     if(repeat){const count=results.filter(x=>x.covers).length;side+=box('This finite group: '+count+' of 20 cover the truth','<p>Teal intervals cover 0.10. Red intervals miss it. Inspect any interval with the selector.</p>');}
     else side+=box('Estimate ± uncertainty margin','<p>'+num(o.slope,4)+' ± '+num(current.critical,3)+' × '+num(o.se,5)+'. Zero lies outside this interval.</p>');
-    foot=repeat?'Each row uses a new sample and a new OLS fit. Selected row: '+(index+1)+'.':'This interval is calculated from the same 90 supplied observations.';
+    foot=repeat?'Each row uses a new sample and a new OLS fit. Selected row: '+(index+1)+'.':'This interval is calculated from the same 90 observations.';
     tail='95% is a long-run coverage rate; a group of 20 need not have exactly 19 hits.';
    }
    this.side.innerHTML=side;this.footer.children[0].textContent=foot;this.footer.children[1].textContent=tail;this.draw(data,l);

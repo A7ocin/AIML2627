@@ -108,6 +108,8 @@ function gmmContour(mean, covariance, component, {radius, dash, width, mass}) {
 
 class Widget{
  constructor(el){this.el=el;this.kind=el.dataset.kind;this.name=el.dataset.source;this.ready=Promise.resolve();this.cursor=0;this.lines=true;let controls='';
+ this.canToggleAspect = ['two_gaussian_blobs', 'two_gaussian_blobs_panel'].includes(this.name);
+ this.equalAspect = false;
  if(this.kind==='frames')controls=select('frame','Frame',[0,1,2,3,4],0)+button('step','Step')+button('play','Play')+button('reset','Reset');
  if(this.kind==='kmeans')controls=select('k','K',[2,3,4],3)+select('seed','Start',[0,7,19],7)+button('step','Step')+button('play','Play')+button('reset','Reset');
  if(this.kind==='cluster-count') {
@@ -124,6 +126,7 @@ class Widget{
  if(this.kind==='hierarchy')controls=select('linkage','Linkage',['single','complete','average','centroid'],'average')+range('merges','Merges',0,5,1,3);
  if(this.kind==='pca')controls=select('data','Data',['Rotated','Axis-aligned'],'Rotated')+range('angle','Angle °',-90,90,1,0)+button('best','Best PC')+button('lines','Hide projections');
  if(this.kind==='panel')controls=select('panel','Transform',['Original','Min–max','Standardized','Whitened'],'Original');
+ if(this.canToggleAspect)controls+='<button type="button" class="preprocess-aspect-button" data-action="aspect" aria-pressed="false">Equal axis scale</button>';
  controls+=`<span class="end">${button('zoom','Zoom')}${button('pan','Pan')}${button('view','Reset view')}</span>`;
  const original=['source','frames','panel'].includes(this.kind);el.innerHTML=`<div class="rg-toolbar">${controls}</div><div class="rg-main"><div class="rg-graphic"><div class="rg-plot" role="img" aria-label="${el.closest('section').querySelector('h2').textContent}"></div></div><div class="rg-side" aria-live="polite"></div></div><div class="rg-bottom"><span>${original?'Dataset view':'Interactive experiment'}</span><span>Hover to inspect · drag to zoom</span></div>`;this.plot=el.querySelector('.rg-plot');this.side=el.querySelector('.rg-side');
  el.querySelectorAll('[data-setting]').forEach(s=>s.addEventListener(s.type==='range'?'input':'change',()=>{this.pause();if(['k','seed'].includes(s.dataset.setting))this.cursor=0;if(s.dataset.setting==='angle'||s.dataset.setting==='data')this.exact=null;
@@ -142,6 +145,12 @@ class Widget{
  atEnd(){return this.kind==='kmeans'?this.cursor===this.trace.length-1:this.kind==='frames'?this.num('frame')===4:this.num('iteration')===40;}
  reset(){this.cursor=0;for(const key of ['frame','iteration'])if(this.setting(key))this.setting(key).value=0;}
  action(a){if(a==='view'){this.ready=this.ready.then(()=>{const d=clone(this.plot.data);Plotly.purge(this.plot);return Plotly.newPlot(this.plot,d,clone(this.baseLayout),this.config);});return;}if(a==='zoom'||a==='pan'){this.ready=this.ready.then(()=>Plotly.relayout(this.plot,{dragmode:a}));return;}
+ if(a==='aspect'){
+  this.equalAspect = !this.equalAspect;
+  this.el.querySelector('[data-action="aspect"]').setAttribute('aria-pressed', String(this.equalAspect));
+  this.render();
+  return;
+ }
  if(this.kind==='cluster-count' && ['fit','one','each'].includes(a)){
   const k = a==='one' ? 1 : a==='each' ? countPoints.length : this.num('k');
   this.setting('k').value = k;
@@ -232,6 +241,10 @@ class Widget{
  }
  if(this.kind==='hierarchy'){const h=Models.hierarchy[this.value('linkage')],m=this.num('merges'),labels=E.partition(h.merges,6,m);this.result={labels,clusters:6-m};l=this.treeLayout();l.xaxis.range=[-.32,1.49];l.yaxis.range=[-.39,1.49];l.shapes=hierarchyOutlines(Models.hierarchyPoints,labels);d=[{...scatter(Models.hierarchyPoints,labels),mode:'markers+text',text:Models.hierarchyPoints.map((_,i)=>'P'+i),textposition:'top center',textfont:{size:17},showlegend:false}];const xpos={};h.leafOrder.forEach((v,i)=>xpos[v]=5+10*i);const heights={};for(let j=0;j<6;j++)heights[j]=0;h.merges.forEach(([a,b,height],i)=>{d.push({type:'scatter',mode:'lines',x:[xpos[a],xpos[a],xpos[b],xpos[b]],y:[heights[a],height,height,heights[b]],xaxis:'x2',yaxis:'y2',showlegend:false,line:{color:i<m?C[2]:'#65718a',width:i<m?4:2},hovertemplate:'Merge height: %{y:.4f}<extra></extra>'});xpos[6+i]=(xpos[a]+xpos[b])/2;heights[6+i]=height;});d.push({type:'scatter',mode:'text',x:h.leafOrder.map(v=>xpos[v]),y:h.leafOrder.map(()=>-.10),text:h.leafOrder.map(v=>'P'+v),textfont:{size:17,color:'#e8ecf4'},xaxis:'x2',yaxis:'y2',showlegend:false,hoverinfo:'skip'});l.yaxis2.range=[-.16,Math.max(...h.merges.map(r=>r[2]))*1.15];const below=m?h.merges[m-1][2]:0,above=m<5?h.merges[m][2]:below*1.15;if(above>below+1e-10){const cut=(below+above)/2;l.shapes.push({type:'line',xref:'x2',yref:'y2',x0:0,x1:60,y0:cut,y1:cut,line:{color:C[1],width:2,dash:'dash'}});}side=metric('Clusters remaining',6-m)+metric('Last merge height',m?fmt(h.merges[m-1][2],4):'No merges')+box('Read both views',small('Colored outlines show the current clusters on the left. Bright branches on the right show completed merges. The dashed cut appears between distinct merge heights.'));}
  if(this.kind==='pca'){const p=Models.pca[this.value('data')==='Rotated'?'gaussian_points_rot30':'gaussian_points'],angle=this.exact??this.num('angle')*Math.PI/180,r=E.projection(p.points,angle);this.result=r;if(this.exact!==null&&this.exact!==undefined)this.el.querySelector('[data-output="angle"]').textContent=fmt(angle*180/Math.PI,2);d=[scatter(p.points,null,'Original points')];if(this.lines){const x=[],y=[];p.points.forEach((p,i)=>{x.push(p[0],r.projected[i][0],null);y.push(p[1],r.projected[i][1],null);});d.unshift({type:'scatter',mode:'lines',x,y,showlegend:false,hoverinfo:'skip',line:{color:'rgba(186,140,255,.23)',width:1}});d.push({...scatter(r.projected,null,'Projections'),marker:{color:C[1],size:5,opacity:.65}});}const len=Math.max(...r.scores.map(Math.abs))*1.05;d.push({type:'scatter',mode:'lines',name:'Projection axis',x:[r.mean[0]-len*r.u[0],r.mean[0]+len*r.u[0]],y:[r.mean[1]-len*r.u[1],r.mean[1]+len*r.u[1]],line:{color:C[2],width:3}});side=metric('Projected variance',fmt(r.variance))+metric('Largest projected variance',fmt(p.eigenvalues[0]))+box('Compare directions',small('Look for the direction with the largest projected variance. Reversing the arrow keeps the same projection line.'));}
+ if (this.canToggleAspect) {
+   if (this.equalAspect) l.yaxis.scaleanchor = 'x';
+   else l.yaxis.scaleanchor = false;
+ }
  const b=this.el.querySelector('[data-action="step"]');if(b)b.disabled=this.atEnd();this.side.innerHTML=side;this.baseLayout=clone(l);this.config={responsive:false,displayModeBar:false,scrollZoom:false,displaylogo:false,showTips:false};this.ready=this.ready.then(()=>Plotly.react(this.plot,d,l,this.config));return this.ready;
  }
  treeLayout(){const l=layout();delete l.yaxis.scaleanchor;l.showlegend=false;l.xaxis.domain=[0,.4];l.yaxis.domain=[0,1];l.xaxis.range=[-.15,1.35];l.yaxis.range=[-.2,1.35];l.xaxis.nticks=4;l.yaxis.nticks=4;l.xaxis2={...clone(l.xaxis),domain:[.59,1],anchor:'y2',range:[0,60],showticklabels:false,title:{text:'Leaves',standoff:15}};l.yaxis2={...clone(l.yaxis),anchor:'x2',range:[-.16,1.45],title:{text:'Merge distance',standoff:12},side:'right'};l.margin.r=90;return l;}
