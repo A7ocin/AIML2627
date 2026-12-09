@@ -255,6 +255,9 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   z-index: 20;
   top: 12px;
   right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 13px;
   border: 1px solid #435970;
   border-radius: 7px;
@@ -264,6 +267,7 @@ math { font-family: "Cambria Math", "STIX Two Math", math; }
   font: 600 14px/1.4 "Segoe UI", Arial, sans-serif;
 }
 [data-clustering-deck] > .course-home-button:hover { border-color: #55dfc8; }
+[data-clustering-deck] > .course-home-button:focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
 
 .lesson-example {
   --example-text: #edf4fb;

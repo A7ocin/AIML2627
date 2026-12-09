@@ -23,6 +23,12 @@ LEGACY_FEATURE_FOLDERS = {4: "18_Clustering_Part_4", 5: "19_Clustering_Part_5"}
 PCA_APPLICATION_QUESTIONS = ("L07-O02",)
 COURSE_CLOSE_TITLE = "Thank you for participating in the course!"
 COURSE_CLOSE_MESSAGE = "I hope you enjoyed it. See you during the labs!"
+COURSE_HOME_LINK = (
+    '<a aria-label="Course home — all slides and handouts" class="course-home-button" href="../index.html" title="All slides and handouts">'
+    '<svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" '
+    'stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="18">'
+    '<path d="M3 10.5 12 3l9 7.5M5 9v12h5v-7h4v7h5V9"></path></svg><span>Course home</span></a>'
+)
 QUESTION_PARTS = [
     ("L07-C01", "L07-C02", "L07-C03", "L07-C04", "L07-O01"),
     ("L07-C05", "L07-C06"),
@@ -544,7 +550,7 @@ def render_deck(part, title_text, intro, topics, slides):
     styles += [f"{SHARED}/css/{name}.css" + ("?v=2" if part == 2 and name == "clustering" else "") for name in
                ["theme-base", "search", "regression", "classification", "classification2", "clustering"]]
     styles += [f"../wooclap/slides-wooclap.css?v={2 if part == 4 else 1}", "../course-parts.css?v=9",
-               f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=14"}.get(part, "")]
+               f"{SHARED}/css/lectures.css" + {1: "?v=9", 2: "?v=23", 3: "?v=9", 4: "?v=18", 5: "?v=15"}.get(part, "")]
     lecture = part + 15
     label = f"AIML · Lecture {lecture} · {title(part)}"
     topics_html = "".join(f'<div><strong>{escape(t)}</strong></div>' for t in topics)
@@ -558,7 +564,7 @@ def render_deck(part, title_text, intro, topics, slides):
     excluded = DECK_QUESTION_EXCLUSIONS.get(part, ())
     exclusion = f' data-wooclap-exclude="{" ".join(excluded)}"' if excluded else ""
     out = [header(f"{title(part)} · Lecture {lecture} · AIML", styles),
-           f'<body data-lecture-label="{label}" data-clustering-deck><a class="course-home-button" href="../index.html">⌂ Course home</a>',
+           f'<body data-lecture-label="{label}" data-clustering-deck>{COURSE_HOME_LINK}',
            migration(part), f'<div class="reveal"><div class="slides"{exclusion}>', cover]
     roadmap = '<ol class="lesson-list">' + ''.join(f'<li>{escape(t)}</li>' for t in TAKEAWAYS[part-1]) + '</ol>'
     if part not in {1, 2}:
@@ -630,7 +636,7 @@ def render_deck(part, title_text, intro, topics, slides):
 
 
 def render_handout(part, title_text, intro, slides):
-    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=8", 2: "?v=22", 3: "?v=8", 4: "?v=17", 5: "?v=14"}.get(part, "")]
+    styles = [f"{SHARED}/css/lectures.css" + {1: "?v=9", 2: "?v=23", 3: "?v=9", 4: "?v=18", 5: "?v=15"}.get(part, "")]
     contents = []
     chapters = []
     previous = None
@@ -737,8 +743,9 @@ def records():
                            questions=[q for q in QUESTION_PARTS[part-1] if q not in DECK_QUESTION_EXCLUSIONS.get(part, ())],
                            slides=len(slides)+2+(part!=2)+(part!=4)+2*(part==5),
                            chapters=len(slides)+(part!=4)+2*(part==5),
-                           labs=sum(s["key"] in {"gaussian", "eigen-recap", "projected-mean-visual", "preprocessing-bridge",
+                           labs=sum(s["key"] in {"gaussian", "eigen-recap", "max-variance-visual", "projected-mean-visual", "preprocessing-bridge",
                                                 "preprocessing-image", "preprocessing-audio", "preprocessing-cloud", "whitening-mesh"} or s["extra"].startswith(("@", "%"))
+                                    or (part == 1 and s["key"] in FORMULA_BUILDS)
                                     or s["extra"].startswith(("!pca-feature-space-", "!pca-digits-"))
                                     or (s["extra"].startswith("!") and s["extra"][1:] in INTERACTIVE_VISUALS)
                                     for s in slides)))
